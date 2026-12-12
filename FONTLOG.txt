@@ -1,134 +1,131 @@
 FONTLOG for 源气等宽 Yuanqi Mono / 源灯等宽 Yuandeng Mono
 =========================================================
 
-源气等宽（Yuanqi Mono）は、Noto Sans Mono CJK SC の中国語に Monaspace Argon の欧文と記号を合成し、
-タイ・ラオス・クメール・ミャンマー文字を加えた、中国語対応のコーディング用等幅フォントです。
-姉妹ファミリー 源灯等宽（Yuandeng Mono）は Monaspace Neon を合成しています。
-ビルドの手順は Genspace 2.000（https://github.com/matthew-pot/Genspace-font）を基にしています。
-ライセンスは SIL Open Font License 1.1（OFL.txt）です。
+源气等宽（Yuanqi Mono）是一款支持中文的编程用等宽字体：在 Noto Sans Mono CJK SC 的中文基础上，
+合成 Monaspace Argon 的拉丁字母与符号，并加入泰文、老挝文、高棉文和缅甸文。
+姊妹字族源灯等宽（Yuandeng Mono）合成的是 Monaspace Neon。
+构建方法以 Genspace 2.000（https://github.com/matthew-pot/Genspace-font）为基础。
+授权为 SIL Open Font License 1.1（见 OFL.txt）。
 
 
 ChangeLog
 ---------
 
 2026-12-12 v1.000
-  - 源气等宽・源灯等宽 仕様書 v1.0 に基づく最初の版。2ファミリー × Regular/Bold × U+3000 可視化あり/なし
-    × 合字あり/なし の16ファイル（CHANGELOG.md）。
+  - 首个版本。2 个字族 × Regular/Bold × U+3000 可见/不可见 × 有/无连字，共 16 个文件（见 CHANGELOG.md）。
 
 
-移植元と版
-----------
+来源字体及版本
+--------------
 
-  Noto Sans Mono CJK SC Regular / Bold   2.004  https://github.com/notofonts/noto-cjk（コミット f8d1575）
+  Noto Sans Mono CJK SC Regular / Bold   2.004  https://github.com/notofonts/noto-cjk（提交 f8d1575）
   Monaspace Argon Var / Neon Var         1.400  https://github.com/githubnext/monaspace
-                                                （wdth 100・slnt 0、Regular は wght 400、Bold は wght 700 で実体化）
+                                                （以 wdth 100、slnt 0 实例化，Regular 为 wght 400，Bold 为 wght 700）
   Noto Sans Thai ExtraCondensed / ExtraCondensedBold     2.002  https://github.com/notofonts/notofonts.github.io
-  Noto Sans Lao ExtraCondensed / ExtraCondensedBold      2.003  （コミット 848a0ea、fonts/NotoSans<名前>/full/otf）
+  Noto Sans Lao ExtraCondensed / ExtraCondensedBold      2.003  （提交 848a0ea，fonts/NotoSans<名称>/full/otf）
   Noto Sans Khmer ExtraCondensed / ExtraCondensedBold    2.004
   Noto Sans Myanmar ExtraCondensed / ExtraCondensedBold  2.107
-  UDEV Gothic Regular                    2.2.0  https://github.com/yuru7/udev-gothic（U+3000 の可視化グリフ）
+  UDEV Gothic Regular                    2.2.0  https://github.com/yuru7/udev-gothic（U+3000 的可见字形）
   Noto Sans Mono Regular / Bold                 https://github.com/notofonts/notofonts.github.io（₨ ₭ ₼ ₾）
   Noto Sans Bengali Regular / Bold              同上（৳）
 
-各ファイルの取得元と sha256 は sources/SOURCES.txt にあります。
-合成には Fontra Pak に同梱の Python 3.13・fontTools 4.68.0・skia-pathops・cffsubr を使い、
-afdko 5.0.1（otfautohint）・OpenType Sanitizer 9.2.0・uharfbuzz 0.57.0 を補いました。手順は scripts/ にあります。
+各文件的来源与 sha256 记录在 sources/SOURCES.txt 中。
+合成使用 Fontra Pak 附带的 Python 3.13、fontTools 4.68.0、skia-pathops、cffsubr，
+并辅以 afdko 5.0.1（otfautohint）、OpenType Sanitizer 9.2.0、uharfbuzz 0.57.0。步骤见 scripts/。
 
 
-加えた変更（Genspace 2.000 と同じ処理は、Genspace の FONTLOG.txt に詳しく書いています）
+所做的修改（与 Genspace 2.000 相同的处理，详见 Genspace 的 FONTLOG.txt）
 ----------
 
-土台（Noto Sans Mono CJK SC）
-  - 漢字・かな・ハングルなどの字形・字幅・縦書きの値・ヒントは変更しない（scripts/verify.py の 03 で検証）。
-  - 台湾用の地域別字形（locl の ZHT だけが使う lookup）を削除し、ZHT の指定は香港（ZHH）の置き換えに振り替えた。
-  - 輪郭・字幅・縦書きの値が完全に同じで、置き換えの入力側に現れない字形 42個を1つにまとめた。
-  - Monaspace に置き換えた字と同じ形の Noto の別字形 22個を、Monaspace の字形に付け替えた。
-  - 機能 pwid（GSUB）と halt・vhal（GPOS）を削除した。
-  - 置き換えた欧文・記号を入力とする置き換え（vert・vrt2・fwid・aalt を除く）146件を外した。
-  - ハングル（字幅 920）を 1000 にして升目の中央に置いた。全角なのに字幅が 1000 でない字も中央に寄せた。
-  - 曖昧幅（A）などの半角にすべき字のうち Monaspace にないもの（※、Ⅰ〜Ⅻ、丸付き英数字、⸺ ⸻ など）は
-    升目に収まるように縮めた（Genspace と同じ方法）。
-  - 幅の違う文字が1つの字形を共有している場合（55組）は、半角側の字に複製を割り当てた。
-  - 合字 ﬀ ﬁ ﬂ ﬃ ﬄ（U+FB00〜FB04）を削除した。
+基础字体（Noto Sans Mono CJK SC）
+  - 不改动汉字、假名、谚文等的字形、字宽、竖排数值和提示（由 scripts/verify.py 的第 03 项检查）。
+  - 删除台湾专用的地区字形（只被 locl 的 ZHT 使用的 lookup），并把 ZHT 指向香港（ZHH）的替换。
+  - 把轮廓、字宽、竖排数值完全相同、且不出现在替换输入端的 42 个字形合并为一个。
+  - 与替换为 Monaspace 的字符形状相同的 22 个 Noto 异体字形，改为指向 Monaspace 的字形。
+  - 删除 pwid（GSUB）以及 halt、vhal（GPOS）功能。
+  - 删除以被替换的拉丁字母和符号为输入的替换 146 条（vert、vrt2、fwid、aalt 除外）。
+  - 把谚文（字宽 920）改为 1000 并置于方格中央。全角字符中字宽不是 1000 的也居中放置。
+  - 东亚宽度不确定（A）等应为半角、但 Monaspace 中没有的字符（※、Ⅰ–Ⅻ、带圈字母数字、⸺ ⸻ 等）
+    缩小到能放进方格（方法与 Genspace 相同）。
+  - 不同宽度的字符共用一个字形时（55 组），为半角一方分配副本。
+  - 删除连字 ﬀ ﬁ ﬂ ﬃ ﬄ（U+FB00–FB04）。
 
-中国語の約物（仕様書 4.5）
-  - “ ” ‘ ’ — … は Monaspace の半角の字形にした。土台の全角の字形（“ ” ‘ ’ … は字幅 1000、— は 894 を
-    1000 の中央に寄せた）は残し、cv96（引用符）・cv97（省略号）・cv98（破折号）で切り替える。
-  - 半角の — が2つ以上続くときは、つながる側の端を升目の端まで延ばした字形（始まり・中間・終わり）に
-    ccmp で置き換える。合字なし版でも働く。
-  - cv98 では、続く全角の — を2つ・3つまとめて1つの字形にする（土台の ccmp の合字の字形の複製を、
-    字幅 2000・3000 の中央に置いた）。⸺（U+2E3A）・⸻（U+2E3B）は既定で半角に縮め、cv98 で全角の字形にする。
-  - 縦書き：土台には — の縦書き用の字形がない（アプリが土台の — を回転する）。縦書きでは、半角の — を
-    土台の — に戻し、2つ・3つ続くときは1つの字形にまとめる（vert・vrt2）。“ ” ‘ ’ … は土台の縦書き用の字形になる。
-  - · は、土台の全角の · の点を、字幅 500 の升目の中央（点の中心の高さ 380）に移した字形にした。
-  - 言語の指定（locl）ではこれらの字幅を変えない。
+中文标点
+  - “ ” ‘ ’ — … 采用 Monaspace 的半角字形。保留基础字体的全角字形（“ ” ‘ ’ … 字宽 1000，— 由 894
+    居中放到 1000），用 cv96（引号）、cv97（省略号）、cv98（破折号）切换。
+  - 半角的 — 连续两个或以上时，用 ccmp 替换为把相接一端延伸到方格边缘的字形（开头、中间、结尾）。
+    无连字版同样有效。
+  - cv98 时，把连续 2 个、3 个全角 — 合并为一个字形（复制基础字体 ccmp 的连字字形，
+    分别居中放到字宽 2000、3000）。⸺（U+2E3A）、⸻（U+2E3B）默认缩为半角，cv98 时为全角字形。
+  - 竖排：基础字体没有 — 的竖排字形（由应用旋转基础字体的 —）。竖排时把半角 — 换回基础字体的 —，
+    连续 2 个、3 个时合并为一个字形（vert、vrt2）。“ ” ‘ ’ … 使用基础字体的竖排字形。
+  - · 采用把基础字体全角 · 的点移到字宽 500 方格中央（点中心高度 380）的字形。
+  - 语言标签（locl）不改变这些字符的字宽。
 
 Monaspace
-  - Genspace 2.000 と同じ処理（500/1240 倍に縮小、罫線の縦の伸縮、升からはみ出す記号の移動・縮小、
-    結合記号 57字形の位置、Texture Healing 78字形、移植しない記号、合字は rlig）。
-  - 移植しない記号は Genspace と同じ範囲（Monaspace にしかない 274字）。
-  - · は移植しない（上記）。
+  - 与 Genspace 2.000 相同的处理（按 500/1240 缩小、制表符的竖向伸缩、超出方格的符号的移动与缩小、
+    57 个组合符号字形的位置、Texture Healing 78 个字形、不移植的符号、连字放在 rlig）。
+  - 不移植的符号范围与 Genspace 相同（Monaspace 独有的 274 个字符）。
+  - · 不移植（见上）。
 
-東南アジアの文字（Noto Sans Thai / Lao / Khmer / Myanmar ExtraCondensed）
-  - 範囲：タイ U+0E00〜0E7F（U+0E3F ฿ は Monaspace の字形）、ラオス U+0E80〜0EFF、
-    クメール U+1780〜17FF・U+19E0〜19FF、ミャンマー U+1000〜109F・U+AA60〜AA7F・U+A9E0〜A9FF。
-    文字数はタイ 87（฿ を含む）、ラオス 83、クメール 146、ミャンマー 223。
-  - 上の文字と下の機能で到達できる字形を取り出した（タイ 115、ラオス 122、クメール 333、ミャンマー 536。
-    点線の丸 ◌ と U+200B〜200D を除く）。
-  - 字形は縦横 0.85 倍に縮め、ベースラインは欧文とそろえた。
-  - 字幅：タイ・ラオスは送り幅のある字形をすべて 500（合字 ฤๅ ฦๅ は 1000）。クメール・ミャンマーは
-    縮小後の送り幅 a が 550 以下なら 500、1050 以下なら 1000、それより広ければ 1500。送り幅 0 の字形は 0。
-    升目の数は Regular の送り幅で決め、Bold も同じ升目にした（太さごとに決めると、クメールの ២ ៧ ឩ など
-    12 字形が Regular と Bold で違う字幅になり、太字に切り替えたときに列がずれる）。
-    升目の中央に置き、インクが升目の幅から 20 を引いた幅を超える字形だけを横に縮めた
-    （Regular：タイ 1、ラオス 3、クメール 0、ミャンマー 1 字形。Bold：タイ 7、ラオス 4、クメール 6、ミャンマー 5 字形）。
-    インクが升目の左右 10 を超えてはみ出す字形は升目の中へ動かした。
-    クメール・ミャンマーで、送り幅より右に 30 を超えてはみ出す尾（ဉ など）は、次の字の下に入る設計なので、
-    縮めずに張り出させた。
-  - クメール・ミャンマーの、送り幅のある従属の字形（下に付く子音、ျ、ာ、ါ、း、ា、ះ などと、それらから
-    置き換えで作られる字形。クメール 54、ミャンマー 54 字形）は、字幅 500 のまま、升目の中央には置かず、
-    原点を前の字の送りの終わりに合わせた。子音の前に置かれる母音記号（េ ែ ៃ、ေ）は次の字の側に寄せた。
-    移植元では隣り合う字の送りの箱が接しているので、同じ関係になるように、前後の字の升目の中での
-    置かれ方に応じた横の移動（XPlacement）を GPOS の文脈の lookup で与え、dist に登録した。
-    親の字との間に従属の字形が 3 つまで挟まっても正確に接する。送り幅は変えない。
-    升目の中央に置くと、子音の下に回り込む字形（្ប、ျ など）が子音から離れてしまうため。
-  - ミャンマーの GSUB が幅の広い下付きの子音の後に挟む空きの字形（sp1〜sp14。送り幅 30〜260、輪郭なし）は、
-    dist の送り幅の調整と同じく 500 の倍数に丸めて字幅 0 にした。直後が前の字に寄せる字形のときは、
-    空きの分だけその字形を右にずらす。
-  - 前に付いて次の子音を囲む字形（ミャンマーの ြ の各形、クメールの ្រ）は字幅 500 とし、
-    次の子音との位置関係を保つように升目の右側に寄せた（升目の外へ張り出す）。
-  - 送り幅 0 の字形は、升目 500 の字形を中央に寄せた量（中央値）だけ左へ動かした（位置合わせのない場合に
-    前の字の上に来るように）。
-  - GSUB：タイ ccmp・liga・locl、ラオス ccmp・locl、クメール ccmp・locl・pref・blwf・abvf・pstf・pres・blws・
-    abvs・psts・clig・liga、ミャンマー ccmp・locl・blwf・blws・abvs を、字形の名前を付け替えて移した。
-  - GPOS：タイ mark・mkmk・dist、ラオス mark・mkmk、クメール mark・mkmk・abvm・blwm・dist、
-    ミャンマー mark・mkmk・dist を移した。アンカーは持ち主の字形と同じ変換（倍率、升目の中での移動、
-    横に縮めた字はその比率）で写した。位置の値は 0.85 倍にし、送り幅の値は 500 の倍数に丸めた
-    （クメールの dist の 3件が 0 になった）。kern・aalt・ss01・ordn は移していない。
-    例外として、ミャンマーの kern のうち、子音の上の幅の広い記号（キンジなど）の次の ါ を右に逃がす
-    調整 5件は、送り幅の代わりに ါ の位置を同じ量だけずらす形で移した（移さないと記号と ါ が重なる）。
-  - GDEF：字形の分類、結合記号の付く位置の分類（ミャンマー）、結合記号の集合を土台の GDEF に統合した。
-  - スクリプト thai・lao ・khmr・mym2 を GSUB と GPOS に登録し、それぞれ上の機能だけを登録した
-    （ミャンマーは言語 KSW・MON の指定も移した）。
-  - 点線の丸 ◌（U+25CC）は Monaspace の字形を使い、Noto の ◌ のアンカーを、Noto の ◌ の中心を
-    Monaspace の ◌ の中心に合わせる変換で写して付けた。
-  - U+200B〜200D は字幅 0・輪郭なしの字形にした。
-  - ៛（U+17DB）はクメール文字として入る（Genspace は Noto Sans Khmer の Regular から移していた）。
-  - 文字体系ごとに専用の字形グループ（FD）に入れ、Noto の BlueValues などを 0.85 倍した値で otfautohint を使った。
+东南亚文字（Noto Sans Thai / Lao / Khmer / Myanmar ExtraCondensed）
+  - 范围：泰文 U+0E00–0E7F（U+0E3F ฿ 用 Monaspace 的字形）、老挝文 U+0E80–0EFF、
+    高棉文 U+1780–17FF、U+19E0–19FF，缅甸文 U+1000–109F、U+AA60–AA7F、U+A9E0–A9FF。
+    字符数：泰文 87（含 ฿）、老挝文 83、高棉文 146、缅甸文 223。
+  - 取出上述字符及下列功能可达的字形（泰文 115、老挝文 122、高棉文 333、缅甸文 536，
+    不含虚线圆 ◌ 和 U+200B–200D）。
+  - 字形横竖均缩小到 0.85 倍，基线与拉丁字母对齐。
+  - 字宽：泰文、老挝文中有步进的字形一律为 500（连字 ฤๅ ฦๅ 为 1000）。高棉文、缅甸文中，
+    缩小后的步进 a 不大于 550 时为 500，不大于 1050 时为 1000，更宽时为 1500。步进为 0 的字形为 0。
+    格数按 Regular 的步进决定，Bold 用同样的格数（若按字重分别决定，高棉文 ២ ៧ ឩ 等
+    12 个字形在 Regular 与 Bold 中字宽不同，切换为粗体时列会错位）。
+    字形居中放置，只有墨迹宽度超过“格宽减 20”的字形横向压缩
+    （Regular：泰文 1、老挝文 3、高棉文 0、缅甸文 1 个字形；Bold：泰文 7、老挝文 4、高棉文 6、缅甸文 5 个字形）。
+    墨迹左右超出方格 10 以上的字形移入方格内。
+    高棉文、缅甸文中向步进右侧伸出超过 30 的尾部（如 ဉ）是按伸到下一个字下方设计的，
+    因此不压缩，让它伸出。
+  - 高棉文、缅甸文中有步进的附属字形（下加辅音、ျ、ာ、ါ、း、ា、ះ 等，以及由它们替换得到的字形；
+    高棉文 54、缅甸文 54 个字形）保持字宽 500，但不居中，而是让原点对齐前一个字步进的终点。
+    写在辅音前的元音符号（េ ែ ៃ、ေ）靠向后一个字。
+    在原字体中相邻字的步进框是相接的；为保持同样的关系，按前后字在方格中的位置，
+    用 GPOS 上下文 lookup 给出横向位移（XPlacement），注册在 dist 中。
+    与所属字之间夹有至多 3 个附属字形时仍能准确相接。步进不变。
+    之所以不居中，是因为居中会使绕到辅音下方的字形（្ប、ျ 等）离开辅音。
+  - 缅甸文 GSUB 在宽下加辅音后插入的空白字形（sp1–sp14，步进 30–260，无轮廓）
+    与 dist 的步进调整一样按 500 的倍数取整，字宽为 0。紧接其后是靠向前一字的字形时，
+    该字形向右移动相应的空白量。
+  - 写在前面并包围后一个辅音的字形（缅甸文 ြ 的各个形式、高棉文 ្រ）字宽为 500，
+    为保持与后一个辅音的位置关系，靠方格右侧放置（伸出方格外）。
+  - 步进为 0 的字形向左移动“方格 500 的字形居中时的移动量（中位数）”
+    （使其在没有定位时落在前一个字上方）。
+  - GSUB：泰文 ccmp、liga、locl，老挝文 ccmp、locl，高棉文 ccmp、locl、pref、blwf、abvf、pstf、pres、blws、
+    abvs、psts、clig、liga，缅甸文 ccmp、locl、blwf、blws、abvs，改换字形名后移植。
+  - GPOS：移植泰文 mark、mkmk、dist，老挝文 mark、mkmk，高棉文 mark、mkmk、abvm、blwm、dist，
+    缅甸文 mark、mkmk、dist。锚点按所属字形相同的变换（倍率、方格中的移动、横向压缩比例）换算。
+    位置值乘以 0.85，步进值按 500 的倍数取整（高棉文 dist 中有 3 条变为 0）。kern、aalt、ss01、ordn 未移植。
+    例外：缅甸文 kern 中，把辅音上方宽符号（如 kinzi）后面的 ါ 向右移开的 5 条调整，
+    改为把 ါ 的位置移动同样的量来代替步进调整后移植（不移植则符号与 ါ 重叠）。
+  - GDEF：把字形分类、组合符号附着位置分类（缅甸文）、组合符号集合并入基础字体的 GDEF。
+  - 在 GSUB 和 GPOS 中注册 thai、lao 、khmr、mym2 文字，各自只注册上述功能
+    （缅甸文同时移植了 KSW、MON 语言标签）。
+  - 虚线圆 ◌（U+25CC）用 Monaspace 的字形，Noto ◌ 的锚点按“Noto ◌ 的中心对齐 Monaspace ◌ 的中心”
+    的变换换算后加上。
+  - U+200B–200D 为字宽 0、无轮廓的字形。
+  - ៛（U+17DB）作为高棉文收录（Genspace 是从 Noto Sans Khmer Regular 移植的）。
+  - 每种文字放入专用的字形组（FD），用把 Noto 的 BlueValues 等乘以 0.85 的值运行 otfautohint。
 
 U+3000
-  - HS のない版は UDEV Gothic の可視化グリフ（Bold は線を太らせた）。HS 版は土台の空白。
+  - 非 HS 版使用 UDEV Gothic 的可见字形（Bold 加粗了线条）。HS 版为基础字体的空白。
 
-メタデータ
-  - 名前：Yuanqi Mono / Yuandeng Mono（英語）、源气等宽 / 源灯等宽（簡体字中国語 0x0804、nameID 1・4）。
-  - 版 1.000、achVendID GNSP、ulUnicodeRange にタイ（24）・ラオス（25）・ミャンマー（74）・クメール（80）を立て、
-    ベンガル（16）は立てない。ulCodePageRange にタイ語（874）を立てた。
+元数据
+  - 名称：Yuanqi Mono / Yuandeng Mono（英文），源气等宽 / 源灯等宽（简体中文 0x0804，nameID 1、4）。
+  - 版本 1.000，achVendID GNSP。ulUnicodeRange 置位泰文（24）、老挝文（25）、缅甸文（74）、高棉文（80），
+    不置位孟加拉文（16）。ulCodePageRange 置位泰文（874）。
 
 
-検証
+检查
 ----
 
-scripts/verify.py の 25 項目（Genspace の 18 項目を読み替え、東南アジアの文字の組版・クラスタの幅・
-上下の範囲・点線の丸・見えない文字・中国語の約物の 6 項目と、Regular と Bold の字幅の一致を追加）を、
-16 ファイルすべてで行った。東南アジアの文字の組版の項目では、親の字に寄せる字形について、送りの箱が
-隣の字の箱に移植元と同じく接していることも確かめている。
+对全部 16 个文件运行 scripts/verify.py 的 25 项检查（沿用 Genspace 的 18 项并作相应调整，
+新增东南亚文字排版、簇宽度、上下范围、虚线圆、不可见字符、中文标点 6 项，以及 Regular 与 Bold 字宽一致）。
+在东南亚文字排版一项中，还确认了靠向所属字的字形，其步进框与相邻字的步进框和原字体一样相接。

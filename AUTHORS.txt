@@ -1,24 +1,24 @@
-源气等宽（Yuanqi Mono）・源灯等宽（Yuandeng Mono）の作者
-=====================================================
+源气等宽（Yuanqi Mono）· 源灯等宽（Yuandeng Mono）的作者
+=========================================================
 
-源气等宽・源灯等宽の作者
+源气等宽 · 源灯等宽的作者
   Matthew (matthew-pot)  https://github.com/matthew-pot
-  リポジトリ             https://github.com/matthew-pot/Yuanqi-Mono
+  仓库                   https://github.com/matthew-pot/Yuanqi-Mono
 
-移植元のフォントの作者
+来源字体的作者
   Noto Sans Mono CJK SC          Adobe、Google（Noto CJK）
                                  https://github.com/notofonts/noto-cjk
-  Monaspace Argon・Neon          GitHub Next
+  Monaspace Argon、Neon          GitHub Next
                                  https://github.com/githubnext/monaspace
-  UDEV Gothic                    Yuko OTAWARA（U+3000 の可視化グリフ）
+  UDEV Gothic                    Yuko OTAWARA（U+3000 的可见字形）
                                  https://github.com/yuru7/udev-gothic
   Noto Sans Thai、Lao、Khmer、Myanmar
-                                 The Noto Project Authors（タイ・ラオス・クメール・ミャンマー文字）
+                                 The Noto Project Authors（泰文、老挝文、高棉文、缅甸文）
                                  https://github.com/notofonts
   Noto Sans Mono、Noto Sans Bengali
-                                 The Noto Project Authors（通貨記号 ₨ ₭ ₼ ₾ ৳）
+                                 The Noto Project Authors（货币符号 ₨ ₭ ₼ ₾ ৳）
                                  https://github.com/notofonts
 
-ビルドの手順は Genspace 2.000（https://github.com/matthew-pot/Genspace-font）のものを基にしています。
-著作権表示とライセンスの全文は OFL.txt にあります。
-源气等宽・源灯等宽は個人による独立したプロジェクトで、同名の企業・団体・プロジェクトとは関係がありません。
+构建方法以 Genspace 2.000（https://github.com/matthew-pot/Genspace-font）为基础。
+版权声明和授权全文见 OFL.txt。
+源气等宽 · 源灯等宽是个人独立项目，与任何同名的公司、团体或项目无关。

@@ -1,10 +1,10 @@
-# ビルドの途中の生成物と、手元の作業用ファイル
+# 构建的中间产物和本地工作文件
 build/
 tools/
 .DS_Store
 __pycache__/
 
-# 移植元のフォント本体は入れない（取得元は sources/SOURCES.txt）
+# 不收录来源字体文件本身（获取来源见 sources/SOURCES.txt）
 sources/*
 !sources/SOURCES.txt
 !sources/licenses/

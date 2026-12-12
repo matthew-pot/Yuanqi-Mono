@@ -1,11 +1,11 @@
-源气等宽・源灯等宽 の移植元フォントの取得元（すべて GitHub）
-新しく取得したもの（2026-12-12）
+源气等宽 · 源灯等宽的来源字体的获取来源（全部来自 GitHub）
+本项目新获取（2026-12-12）
 noto-cjk-sc/NotoSansMonoCJKsc-{Regular,Bold}.otf   https://raw.githubusercontent.com/notofonts/noto-cjk/f8d1575/Sans/Mono/  （2.004）
 noto-sea/NotoSans{Thai,Lao,Khmer,Myanmar}-ExtraCondensed{,Bold}.otf
-                                                   https://raw.githubusercontent.com/notofonts/notofonts.github.io/848a0ea/fonts/NotoSans<名前>/full/otf/
+                                                   https://raw.githubusercontent.com/notofonts/notofonts.github.io/848a0ea/fonts/NotoSans<名称>/full/otf/
 licenses-sea/NotoSans-{thai,lao,khmer,myanmar}-OFL.txt
                                                    https://raw.githubusercontent.com/notofonts/<thai|lao|khmer|myanmar>/main/OFL.txt
-Genspace 2.000 と共通のもの（2026-12-10 取得。取得元は https://github.com/matthew-pot/Genspace-font/blob/main/sources/SOURCES.txt 。ライセンスは licenses/、東南アジアの4フォントのライセンスは licenses-sea/）
+与 Genspace 2.000 共用（2026-12-10 获取，来源见 https://github.com/matthew-pot/Genspace-font/blob/main/sources/SOURCES.txt 。授权文件在 licenses/，东南亚 4 款字体的授权文件在 licenses-sea/）
 monaspace/monaspace-variable-v1.400.zip            gh release download v1.400 -R githubnext/monaspace
 udev/UDEVGothic_v2.2.0.zip                         gh release download v2.2.0 -R yuru7/udev-gothic
 noto-extra/NotoSansMono-*.otf                      https://github.com/notofonts/notofonts.github.io (fonts/NotoSansMono/unhinted/otf)

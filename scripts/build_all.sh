@@ -1,9 +1,9 @@
 #!/bin/zsh
-# 16ファイル（2ファミリー × 2つの太さ × U+3000 の2版 × 合字の有無）をビルドして検証する
-# argon → 源气等宽（Yuanqi Mono）、neon → 源灯等宽（Yuandeng Mono）
+# 构建并检查 16 个文件（2 个字族 × 2 种字重 × U+3000 两种版本 × 有无连字）
+# argon → 源气等宽（Yuanqi Mono），neon → 源灯等宽（Yuandeng Mono）
 set -e
 HERE="${0:A:h:h}"
-PY="${PY:-$HERE/../tools/fpython}"   # 別の Python を使うときは PY=... で指定する
+PY="${PY:-$HERE/../tools/fpython}"   # 使用其他 Python 时用 PY=... 指定
 OUT="${OUT:-$HERE/build/out}"
 LOGS="$HERE/build/logs"
 mkdir -p "$OUT" "$LOGS"
