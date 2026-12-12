@@ -1,0 +1,11 @@
+# ビルドの途中の生成物と、手元の作業用ファイル
+build/
+tools/
+.DS_Store
+__pycache__/
+
+# 移植元のフォント本体は入れない（取得元は sources/SOURCES.txt）
+sources/*
+!sources/SOURCES.txt
+!sources/licenses/
+!sources/licenses-sea/

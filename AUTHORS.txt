@@ -1,0 +1,24 @@
+源气等宽（Yuanqi Mono）・源灯等宽（Yuandeng Mono）の作者
+=====================================================
+
+源气等宽・源灯等宽の作者
+  Matthew (matthew-pot)  https://github.com/matthew-pot
+  リポジトリ             https://github.com/matthew-pot/Yuanqi-Mono
+
+移植元のフォントの作者
+  Noto Sans Mono CJK SC          Adobe、Google（Noto CJK）
+                                 https://github.com/notofonts/noto-cjk
+  Monaspace Argon・Neon          GitHub Next
+                                 https://github.com/githubnext/monaspace
+  UDEV Gothic                    Yuko OTAWARA（U+3000 の可視化グリフ）
+                                 https://github.com/yuru7/udev-gothic
+  Noto Sans Thai、Lao、Khmer、Myanmar
+                                 The Noto Project Authors（タイ・ラオス・クメール・ミャンマー文字）
+                                 https://github.com/notofonts
+  Noto Sans Mono、Noto Sans Bengali
+                                 The Noto Project Authors（通貨記号 ₨ ₭ ₼ ₾ ৳）
+                                 https://github.com/notofonts
+
+ビルドの手順は Genspace 2.000（https://github.com/matthew-pot/Genspace-font）のものを基にしています。
+著作権表示とライセンスの全文は OFL.txt にあります。
+源气等宽・源灯等宽は個人による独立したプロジェクトで、同名の企業・団体・プロジェクトとは関係がありません。

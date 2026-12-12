@@ -1,0 +1,33 @@
+源气等宽・源灯等宽 の移植元フォントの取得元（すべて GitHub）
+新しく取得したもの（2026-12-12）
+noto-cjk-sc/NotoSansMonoCJKsc-{Regular,Bold}.otf   https://raw.githubusercontent.com/notofonts/noto-cjk/f8d1575/Sans/Mono/  （2.004）
+noto-sea/NotoSans{Thai,Lao,Khmer,Myanmar}-ExtraCondensed{,Bold}.otf
+                                                   https://raw.githubusercontent.com/notofonts/notofonts.github.io/848a0ea/fonts/NotoSans<名前>/full/otf/
+licenses-sea/NotoSans-{thai,lao,khmer,myanmar}-OFL.txt
+                                                   https://raw.githubusercontent.com/notofonts/<thai|lao|khmer|myanmar>/main/OFL.txt
+Genspace 2.000 と共通のもの（2026-12-10 取得。取得元は https://github.com/matthew-pot/Genspace-font/blob/main/sources/SOURCES.txt 。ライセンスは licenses/、東南アジアの4フォントのライセンスは licenses-sea/）
+monaspace/monaspace-variable-v1.400.zip            gh release download v1.400 -R githubnext/monaspace
+udev/UDEVGothic_v2.2.0.zip                         gh release download v2.2.0 -R yuru7/udev-gothic
+noto-extra/NotoSansMono-*.otf                      https://github.com/notofonts/notofonts.github.io (fonts/NotoSansMono/unhinted/otf)
+noto-extra/NotoSansBengali-*.otf                   https://github.com/notofonts/notofonts.github.io (fonts/NotoSansBengali/full/otf)
+
+a452fedfc0619e43e080b7b861ce34cbd3ec4fbcea495bf8c402a5a02a5dcbdc  noto-cjk-sc/NotoSansMonoCJKsc-Bold.otf
+ec04cc376b34887cedbdf84074e2e226ed2761eeabdcb9173fc1dd7bfd153ef7  noto-cjk-sc/NotoSansMonoCJKsc-Regular.otf
+c7a5b9ceece4c5f7186e4ae765dc8dd1a879f04240a4a6e4ae861fa0caa90349  noto-sea/NotoSansKhmer-ExtraCondensed.otf
+c7bf377ac2f915bf24c13021f82c14303c2310464d59f45de3449d9c69129650  noto-sea/NotoSansKhmer-ExtraCondensedBold.otf
+aedb4c6866e9ca88df16b131755a7e49d8c6e807942040789e6397e403542110  noto-sea/NotoSansLao-ExtraCondensed.otf
+52764dec36ee50cfde89abbf195e6d5842836020dd257a65b227e3b18a234950  noto-sea/NotoSansLao-ExtraCondensedBold.otf
+d9b6614dc1bec0c7f51ee6f0a4adbf0295f8e6f19fd6e683d93ab7cb62796baa  noto-sea/NotoSansMyanmar-ExtraCondensed.otf
+e67ff15455f38ea3d6895bba9778835c96592810616de2d7f82911f32c9fa66d  noto-sea/NotoSansMyanmar-ExtraCondensedBold.otf
+5c1bae8b9191da6025015be9e1d321441654928b5ae45295cfe527fd864f74ef  noto-sea/NotoSansThai-ExtraCondensed.otf
+e55c759c55e098a585d65d5302d2b33492b6c6618d12c5eb9b9bcd79b061970b  noto-sea/NotoSansThai-ExtraCondensedBold.otf
+be0407f060aea48787ff9e75d8d3aedef70aef113b3ce9aca26fdaacd10b1870  licenses-sea/NotoSans-khmer-OFL.txt
+59f0c8e4708482b299f2c82251d4df5850fa5e3feec3856182e7e2b94ae5e368  licenses-sea/NotoSans-lao-OFL.txt
+246a75859267af7da466823969d2e2b407ed8455ee5f74f4c8d63d8783be9b57  licenses-sea/NotoSans-myanmar-OFL.txt
+dad6e6abc2bf3fc37cc698af7607c3f4d4235039695713b222e5a034fb5b9b1c  licenses-sea/NotoSans-thai-OFL.txt
+b69a7f2a3c455c89dcb6cc23b61bb3fb8beecba728ccdebeccd80577e58de0c8  monaspace/monaspace-variable-v1.400.zip
+c104c171f6ed8922ca52d74cd915a271e427f1e884e51431aae71d99e8b3b47b  udev/UDEVGothic_v2.2.0.zip
+08f876eb51c2d2deaed0222040eef87c4de1d1c4dfa93616260c1768c5b68994  noto-extra/NotoSansMono-Bold.otf
+74b0ab67a98028ab01fa4f731c1a9b20cdb7428a464a11f27612a3b873537613  noto-extra/NotoSansMono-Regular.otf
+0ccfd7a508559f5446c2fc14e43b71a11ffdc81a0d511cc24b6988270eebc9cc  noto-extra/NotoSansBengali-Bold.otf
+e2edfd702a26a8ee9bf3a72a1ea7d64e1f6c3c12a12c04d423a5ddaf4bfd9cd8  noto-extra/NotoSansBengali-Regular.otf
