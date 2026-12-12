@@ -1,8 +1,8 @@
-"""東南アジアの文字（タイ・ラオス・クメール・ミャンマー）の移植（源气等宽 仕様書 4.3・5.2・6.2）
+"""移植东南亚文字（泰文、老挝文、高棉文、缅甸文）
 
-Noto Sans Thai / Lao / Khmer / Myanmar の ExtraCondensed から、必要な文字と組版用の機能で
-到達できる字形を取り出し、0.85 倍に縮めて升目（0・500・1000・1500）に置く。
-GSUB・GPOS・GDEF は字形の名前を付け替えて土台に統合し、アンカーと位置の値は字形と同じ変換で書き換える。
+从 Noto Sans Thai / Lao / Khmer / Myanmar 的 ExtraCondensed 中，取出所需字符以及排版功能
+可达的字形，缩小到 0.85 倍后放入方格（0、500、1000、1500）。
+GSUB、GPOS、GDEF 改换字形名后并入基础字体，锚点和位置值按与字形相同的变换改写。
 """
 import io
 import statistics
@@ -19,18 +19,18 @@ from fontTools.ttLib.tables.otBase import ValueRecord
 
 from otlutil import real
 
-S = 0.85                 # 縮小の倍率（縦横同じ）
+S = 0.85                 # 缩小倍率（横竖相同）
 CELL = 500
-INK_MARGIN = 20          # 升目の幅からインクの幅を引いた最小の余白（左右の合計）
+INK_MARGIN = 20          # 方格宽度减去墨迹宽度后的最小余量（左右合计）
 OVERHANG_TOL = 10
-ATTACH_MIN = 30          # 移植元で、送り幅よりこれ以上右にはみ出す尾は、次の字の下に入る設計とみなす
-ATTACH_DEPTH = 3         # 親の字との間に挟まる、送り幅のある従属の字形の数の上限（これを超えると補正が近似になる）
-PREBASE = (0x17C1, 0x17C2, 0x17C3, 0x1031)   # 子音の前に置かれる母音記号（េ ែ ៃ、ေ）
-RA_PREFIX = 'medial_ra'  # ミャンマー文字の ြ（次の子音を囲む字形）
-KH_RO_PREFIX = 'uni17D2179A'  # クメール文字の前に付く ្រ（次の子音の左下に回り込む字形）
+ATTACH_MIN = 30          # 原字体中向步进右侧伸出超过此值的尾部，视为按伸到下一个字下方设计
+ATTACH_DEPTH = 3         # 与所属字之间夹着的、有步进的附属字形个数上限（超过时修正为近似值）
+PREBASE = (0x17C1, 0x17C2, 0x17C3, 0x1031)   # 写在辅音前的元音符号（េ ែ ៃ、ေ）
+RA_PREFIX = 'medial_ra'  # 缅甸文的 ြ（包围后一个辅音的字形）
+KH_RO_PREFIX = 'uni17D2179A'  # 高棉文前置的 ្រ（绕到后一个辅音左下方的字形）
 
 SCRIPTS = [
-    # key, OpenType のスクリプトタグ, FD の名前, 文字の範囲, GSUB の機能, GPOS の機能, 字幅の決め方
+    # key、OpenType 文字标签、FD 名称、字符范围、GSUB 功能、GPOS 功能、字宽的决定方式
     dict(key='thai', tag='thai', fd='Thai', ranges=[(0x0E00, 0x0E7F)], exclude={0x0E3F},
          gsub='ccmp liga locl', gpos='mark mkmk dist', grid=True),
     dict(key='lao', tag='lao ', fd='Lao', ranges=[(0x0E80, 0x0EFF)], exclude=set(),
@@ -47,7 +47,7 @@ DOTTED = 0x25CC
 
 
 def cell_for(a):
-    """縮小後の送り幅 a に割り当てる升目（仕様書 5.2）"""
+    """为缩小后的步进 a 分配的方格"""
     if a <= 0:
         return 0
     if a <= 550:
@@ -97,7 +97,7 @@ def glyph_bounds(gs, g):
 
 
 def lig_cells(f, adv):
-    """合字の升目の数：送り幅のある構成要素の数（タイの ฤๅ ฦๅ が 2）"""
+    """连字的格数：有步进的组成部分的个数（泰文 ฤๅ ฦๅ 为 2）"""
     res = {}
     if 'GSUB' not in f:
         return res
@@ -115,8 +115,8 @@ def lig_cells(f, adv):
 
 
 def dependents(f, cmap):
-    """従属の字形（結合記号・母音記号・下に付く子音と、それらから置き換えで作られる字形）と、
-    そのうち子音の前に置かれる字形を返す"""
+    """返回附属字形（组合符号、元音符号、下加辅音，以及由它们替换得到的字形），
+    以及其中写在辅音前的字形"""
     dep = {g for u, g in cmap.items() if unicodedata.category(chr(u)) in ('Mn', 'Mc')}
     pre = {cmap[u] for u in PREBASE if u in cmap}
     if 'GSUB' not in f:
@@ -136,7 +136,7 @@ def dependents(f, cmap):
                 elif tp == 3:
                     pairs = [(a, list(b)) for a, b in st.alternates.items()]
                 elif tp == 4:
-                    # 合字は、先頭が従属の字形なら従属（្ + 子音 → 下に付く子音 など）。先頭が子音なら子音の扱い
+                    # 连字的首个组成部分是附属字形时视为附属（如 ្ + 辅音 → 下加辅音）；首个是辅音时按辅音处理
                     pairs = [(a, [lg.LigGlyph for lg in ligs]) for a, ligs in st.ligatures.items()]
                 for a, outs in pairs:
                     for b in outs:
@@ -150,7 +150,7 @@ def dependents(f, cmap):
 
 
 def walk_records(obj, fn, seen):
-    """入れ子の lookup の呼び出し（SubstLookupRecord・PosLookupRecord）に fn を適用する"""
+    """对嵌套 lookup 的调用（SubstLookupRecord、PosLookupRecord）应用 fn"""
     if obj is None or isinstance(obj, (str, int, float, bytes)):
         return
     if id(obj) in seen:
@@ -175,7 +175,7 @@ def walk_records(obj, fn, seen):
 
 def port(base, env, report):
     """env: weight, src, ps, set_glyph, alloc, td, gsubrs, make_charstring, simplify, record,
-    tr_bounds, dotted（土台の U+25CC の字形名）, cs_bounds（土台の字形の範囲を返す関数）"""
+    tr_bounds, dotted（基础字体 U+25CC 的字形名）, cs_bounds（返回基础字体字形范围的函数）"""
     td = env['td']
     gsubrs = env['gsubrs']
     zw_names = {}
@@ -192,8 +192,8 @@ def port(base, env, report):
         for u, g in cmap.items():
             rcm.setdefault(g, u)
         ncls = f['GDEF'].table.GlyphClassDef.classDefs if 'GDEF' in f else {}
-        # 升目の数は Regular の送り幅で決める。太さごとに決めると、同じ字が Regular と Bold で違う字幅になり、
-        # 太字に切り替えたときに列がずれる
+        # 格数按 Regular 的步进决定。若按字重分别决定，同一个字在 Regular 与 Bold 中字宽会不同，
+        # 切换为粗体时列会错位
         ref_adv = adv
         if env['weight'] != 'Regular':
             rm = TTFont(path_for(cfg['key'], 'Regular', env['src']))['hmtx'].metrics
@@ -233,7 +233,7 @@ def port(base, env, report):
         fdi = len(td.FDArray.items) - 1
         fd_ids.append(fdi)
 
-        # ---- 名前の対応 ----
+        # ---- 名称对应 ----
         names = {'.notdef': '.notdef'}
         for g in go[1:]:
             u = rcm.get(g)
@@ -249,18 +249,18 @@ def port(base, env, report):
             else:
                 names[g] = env['alloc']()
 
-        # ---- 字形ごとの変換 ----
+        # ---- 各字形的变换 ----
         ligc = lig_cells(f, adv)
         bounds = {g: glyph_bounds(gs, g) for g in go[1:]}
         width = {}
         tr = {}
         squeezed = {}
-        attach = {}      # 親の字に寄せる字形：'L'（前の字に寄せる）、'RV'・'RO'・'RA'（次の字に寄せる）
-        assumed = {}     # 次の字に寄せる字形を置くときに仮定した、次の字の升目の中での左の余白
+        attach = {}      # 靠向所属字的字形：'L'（靠向前一个字）、'RV'、'RO'、'RA'（靠向后一个字）
+        assumed = {}     # 放置靠向后一个字的字形时，假定的后一个字在方格中的左侧余量
         dep, pre = dependents(f, cmap) if not cfg['grid'] else (set(), set())
         overhang = []
         spacers = []
-        # 送り幅 0 の字形を動かす量：升目 500 の字形の中央寄せの量（中央値）の逆向き
+        # 步进为 0 的字形的移动量：方格 500 的字形居中移动量（中位数）的反方向
         pads = []
         for g in go[1:]:
             if adv[g] > 0 and not g.startswith(RA_PREFIX) and not g.startswith(KH_RO_PREFIX):
@@ -278,7 +278,7 @@ def port(base, env, report):
             a0 = adv[g]
             b = bounds[g]
             if u == DOTTED:
-                # 点線の丸は Monaspace の字形を使う。アンカーは Noto の丸の中心を Monaspace の丸の中心に合わせて移す
+                # 虚线圆使用 Monaspace 的字形。锚点按“Noto 圆心对齐 Monaspace 圆心”平移
                 mb = env['cs_bounds'](env['dotted'])
                 if b and mb:
                     dx = (mb[0] + mb[2]) / 2 - S * (b[0] + b[2]) / 2
@@ -293,16 +293,16 @@ def port(base, env, report):
                 width[g] = 0
                 continue
             if cfg['key'] == 'khmer' and g.startswith(KH_RO_PREFIX):
-                # ្រ：1マス。次の子音（升目 500 の中央寄せの量の中央値で置かれる）に寄せる
+                # ្រ：1 格。靠向后一个辅音（后者按方格 500 居中移动量的中位数放置）
                 tr[g] = (S, 0, 0, S, CELL - shift0 - S * a0, 0)
                 width[g] = CELL
                 attach[g] = 'RO'
                 assumed[g] = -shift0
                 continue
             if g.startswith(RA_PREFIX):
-                # ြ：1マス。次の子音（升目の中央に置かれる）との位置関係を保つ
+                # ြ：1 格。保持与后一个辅音（放在方格中央）的位置关系
                 xmax = b[2] if b else a0
-                ac = (xmax - a0 + 40) * S          # 囲む子音の縮小後の送り幅の見積もり
+                ac = (xmax - a0 + 40) * S          # 被包围辅音缩小后步进的估计值
                 pad_c = (cell_for(ac) - ac) / 2
                 tr[g] = (S, 0, 0, S, CELL + pad_c - S * a0, 0)
                 width[g] = CELL
@@ -311,18 +311,18 @@ def port(base, env, report):
                 continue
             a = a0 * S
             if not cfg['grid'] and b is None and u is None:
-                # 輪郭のない字形（ミャンマー文字で、幅の広い下付きの子音の後に GSUB が挟む空き）：
-                # 送り幅を変える調整（dist）と同じく、500 の倍数に丸める。どれも 0 になる
+                # 无轮廓的字形（缅甸文中 GSUB 插在宽下加辅音之后的空白）：
+                # 与改变步进的调整（dist）一样，按 500 的倍数取整。结果全部为 0
                 W = int(round(ref_adv[g] * S / CELL)) * CELL
                 tr[g] = (S, 0, 0, S, (W - a) / 2 if W else 0, 0)
                 width[g] = W
                 spacers.append(g)
                 continue
             if not cfg['grid'] and g in dep and cellw(g) == CELL:
-                # 送り幅のある従属の字形（下に付く子音、ျ、ា、း、េ など）は、升目の中央には置かず、
-                # 移植元と同じく送りの箱が親の字の箱に接するように置く。升目の余りは音節の端に寄る。
-                # 親の字ごとの余白の違いは GPOS（dist）で補う（attach_lookups）
-                # 升目の反対側の端からはみ出す字形だけ、寄せる側の端を動かさずに横に縮める
+                # 有步进的附属字形（下加辅音、ျ、ា、း、េ 等）不放在方格中央，
+                # 而是像原字体一样让步进框与所属字的框相接。方格的余量集中到音节的两端。
+                # 不同所属字之间余量的差别由 GPOS（dist）补偿（attach_lookups）
+                # 只有从方格另一端伸出的字形才横向压缩，并保持靠拢一侧的边不动
                 sx = 1.0
                 if g in pre:
                     if b and b[0] * S + CELL - shift0 - a < -OVERHANG_TOL:
@@ -348,7 +348,7 @@ def port(base, env, report):
             sx = 1.0
             lo, hi = (b[0], b[2]) if b else (0, a0)
             if not cfg['grid'] and b and b[2] > a0 + ATTACH_MIN:
-                # 送り幅より右にはみ出す尾（ဉ など）は、次の字の下に入る設計。縮めずに張り出させる
+                # 向步进右侧伸出的尾部（如 ဉ）是按伸到下一个字下方设计的，不压缩，让它伸出
                 hi = max(a0, lo)
             if b and (hi - lo) * S > W - INK_MARGIN:
                 sx = (W - INK_MARGIN) / ((hi - lo) * S)
@@ -375,7 +375,7 @@ def port(base, env, report):
             bb = env['tr_bounds'](path.bounds, tr[g]) if has else None
             env['set_glyph'](names[g], cs, width[g], bb, fdi, new=True)
 
-        # ---- 名前を付け替えた表 ----
+        # ---- 改换名称后的表 ----
         fake = TTFont()
         fake.setGlyphOrder([names[g] for g in go])
         tables = {}
@@ -426,7 +426,7 @@ def port(base, env, report):
                 if not hasattr(gdef, at):
                     setattr(gdef, at, None)
 
-        # ---- GSUB・GPOS ----
+        # ---- GSUB、GPOS ----
         info = {}
         for tag in ('GSUB', 'GPOS'):
             st_ = tables.get(tag)
@@ -435,7 +435,7 @@ def port(base, env, report):
             BT = base[tag].table
             att_lookups = []
             if tag == 'GPOS' and attach:
-                # 結合記号の位置合わせより前に働くように、移植する lookup より先に追加する
+                # 为了在组合符号定位之前生效，先于移植的 lookup 添加
                 att_lookups = attach_lookups(BT, gdef, cfg, go, names, adv, width, tr, attach, assumed, shift0,
                                              ncls, rcm, bounds, info)
                 att_lookups += kern_lookups(BT, path_for(cfg['key'], env['weight'], env['src']), cfg, names,
@@ -494,7 +494,7 @@ def new_anchor(a, t):
 
 
 def transform_gpos(table, ftr, info):
-    """アンカーを持ち主の字形の変換で写し、位置の値を縮める。送り幅の値は 500 の倍数に丸める"""
+    """用所属字形的变换换算锚点，缩小位置值。步进值按 500 的倍数取整"""
     done = set()
     cnt = Counter()
 
@@ -560,7 +560,7 @@ def transform_gpos(table, ftr, info):
 
 
 def register_script(BT, st_, tag, allowed, off):
-    """移植元のスクリプト（なければ DFLT）の機能のうち allowed だけを、tag のスクリプトとして登録する"""
+    """把原字体文字（没有则为 DFLT）的功能中只属于 allowed 的部分，注册为 tag 文字"""
     srs = {sr.ScriptTag: sr for sr in st_.ScriptList.ScriptRecord}
     src = srs.get(tag) or srs.get('DFLT')
     if src is None:
@@ -619,15 +619,15 @@ def _cov(glyphs):
 
 
 def attach_lookups(BT, gdef, cfg, go, names, adv, width, tr, attach, assumed, shift0, ncls, rcm, bounds, info):
-    """親の字に寄せる字形の位置を、親の字の升目の中での置かれ方に合わせて補う lookup を作る。
+    """生成 lookup，按所属字在方格中的位置，补正靠向所属字的字形的位置。
 
-    升目に置いた字形は、縮小した送りの箱（原点から 送り幅×倍率）が升目の中のどこにあるかが字形ごとに違う。
-    移植元では隣り合う字の送りの箱が接しているので、寄せる字形の箱が隣の字の箱に接するように横にずらす。
-    ずらす量は「親の字の余白の分」と「間に挟まる従属の字形1つごとの升目の余りの分」の和なので、
-    項ごとに別の lookup にして足し合わせる。送り幅（升目）は変えない。機能に登録する lookup の番号を返す。
+    放入方格的字形，其缩小后的步进框（从原点起 步进×倍率）在方格中的位置因字形而异。
+    原字体中相邻字的步进框是相接的，因此把靠拢字形横向移动，使其框与相邻字的框相接。
+    移动量是“所属字的余量”与“中间每夹一个附属字形时的方格余量”之和，
+    因此每一项各用一个 lookup 再相加。步进（方格）不变。返回要注册到功能中的 lookup 编号。
     """
     med = -shift0
-    box = {}       # 字形 → (箱の始まり, 箱の終わりから升目の終わりまで, 箱の幅)
+    box = {}       # 字形 → (框的起点, 框的终点到方格终点的距离, 框的宽度)
     for g in go[1:]:
         if width[g] <= 0 or rcm.get(g) in ZW:
             continue
@@ -635,17 +635,17 @@ def attach_lookups(BT, gdef, cfg, go, names, adv, width, tr, attach, assumed, sh
         box[g] = (tr[g][4], width[g] - tr[g][4] - bw, bw)
     left = [g for g in box if attach.get(g) == 'L']
     right = [g for g in box if attach.get(g) in ('RV', 'RO', 'RA')]
-    wrap = [g for g in right if attach[g] != 'RV']       # ြ・្រ：前に母音記号（ေ・េ）が付くことがある
+    wrap = [g for g in right if attach[g] != 'RV']       # ြ、្រ：前面可能有元音符号（ေ、េ）
     vowel = [g for g in right if attach[g] == 'RV']
     static = [g for g in box if g not in attach]
-    # 輪郭も字幅もなく、結合記号でもない字形（GSUB が目印や空きとして挟むもの）。文脈の中で読み飛ばされないので、
-    # 寄せる字形の直前に1つある場合の規則を別に用意する
+    # 既无轮廓也无字宽、又不是组合符号的字形（GSUB 作为标记或空白插入的字形）。它们在上下文中不会被跳过，
+    # 因此另外准备紧挨在靠拢字形前面有一个此类字形时的规则
     blank = [names[g] for g in go[1:] if width[g] == 0 and bounds[g] is None and ncls.get(g) != 3
              and rcm.get(g) not in ZW]
     L = BT.LookupList.Lookup
     first = len(L)
     chains = []
-    singles = {}   # ずらす量 → SinglePos の lookup
+    singles = {}   # 移动量 → SinglePos 的 lookup
     everyone = [names[g] for g in left + right]
 
     def single(delta):
@@ -686,7 +686,7 @@ def attach_lookups(BT, gdef, cfg, go, names, adv, width, tr, attach, assumed, sh
         st.LookAheadGlyphCount = len(ahead)
         r = ot.PosLookupRecord()
         r.SequenceIndex = 0
-        r.LookupListIndex = single(delta)     # 番号は最後に入れる
+        r.LookupListIndex = single(delta)     # 编号最后再填
         st.PosLookupRecord = [r]
         st.PosCount = 1
         records.append(r)
@@ -696,22 +696,22 @@ def attach_lookups(BT, gdef, cfg, go, names, adv, width, tr, attach, assumed, sh
     if left:
         by_box = group(left, lambda g: box[g][2])
         by_end = group(static, lambda g: box[g][1])
-        # 親の字の余白の分：間に従属の字形が i 個挟まっていても同じ量
+        # 所属字的余量：中间夹着 i 个附属字形时也是同样的量
         sub = []
         for z in ([], [blank]) if blank else ([],):
             for i in range(ATTACH_DEPTH + 1):
                 for e, ps in by_end:
                     rule(sub, z + [lnames] * i + [ps], lnames, [], med - e)
         chains.append(sub)
-        # 間に挟まる従属の字形の分：i 個前の字形の升目の余り（箱の幅 − 升目）
+        # 中间夹着的附属字形的部分：前面第 i 个字形的方格余量（框宽 − 方格宽）
         for i in range(1, ATTACH_DEPTH + 1):
             sub = []
             for z in ([], [blank]) if blank else ([],):
                 for bw, ps in by_box:
                     rule(sub, z + [lnames] * (i - 1) + [ps], lnames, [], bw - CELL)
             chains.append(sub)
-        # 直前に GSUB が挟んだ空き（幅の広い下付きの子音をよけるためのもの。字幅は 0 にしてある）があるとき：
-        # 空きの分だけ右にずらす
+        # 紧前面有 GSUB 插入的空白（为避开宽下加辅音而插入，字宽已设为 0）时：
+        # 按空白的量向右移动
         sub = []
         gaps = [g for g in go[1:] if names[g] in set(blank) and adv[g] > 0]
         for a_, zs in group(gaps, lambda g: adv[g] * S):
@@ -719,14 +719,14 @@ def attach_lookups(BT, gdef, cfg, go, names, adv, width, tr, attach, assumed, sh
         chains.append(sub)
     if right:
         by_start = group(static, lambda g: box[g][0])
-        # 次の字が親の字のとき：親の字の箱の始まりに合わせる
+        # 后一个字是所属字时：对齐所属字框的起点
         sub = []
         for p, gs_ in group(right, lambda g: assumed[g]):
             for s0, ns in by_start:
                 rule(sub, [], gs_, [ns], s0 - p)
         chains.append(sub)
         if vowel and wrap:
-            # 母音記号の次が ြ・្រ のとき：その箱の始まりに合わせ、さらにその先の親の字の分を足す
+            # 元音符号后面是 ြ、្រ 时：对齐其框的起点，再加上更后面的所属字的部分
             sub = []
             for p, gs_ in group(vowel, lambda g: assumed[g]):
                 for s0, ns in group(wrap, lambda g: box[g][0]):
@@ -742,7 +742,7 @@ def attach_lookups(BT, gdef, cfg, go, names, adv, width, tr, attach, assumed, sh
     if not chains:
         return []
 
-    # 文脈を見るとき、送り幅のない結合記号は読み飛ばす。送り幅のある結合記号（升目を取る）は読み飛ばさない
+    # 查看上下文时跳过无步进的组合符号。有步进的组合符号（占方格）不跳过
     spacing_marks = [names[g] for g in box if ncls.get(g) == 3]
     flag, mfs = 0x08, None
     if spacing_marks:
@@ -778,11 +778,11 @@ def attach_lookups(BT, gdef, cfg, go, names, adv, width, tr, attach, assumed, sh
 
 
 def kern_lookups(BT, path, cfg, names, attach, info):
-    """移植元の kern のうち、前の字に寄せる字形との衝突を避けるための調整だけを移す。
+    """在原字体的 kern 中，只移植为避免与靠向前一字的字形相撞而做的调整。
 
-    ミャンマー文字では、子音の上の幅の広い記号（キンジなど）の次に ါ が来るとき、kern が子音の送り幅を
-    広げて ါ を右に逃がす。送り幅は変えられないので、同じ量だけ ါ の位置（XPlacement）を右にずらす。
-    ါ は自分の升目の左端に寄せてあり、升目の中に空きがある。
+    缅甸文中，辅音上方的宽符号（如 kinzi）后接 ါ 时，kern 会加大辅音的步进，
+    把 ါ 向右移开。由于步进不能改，改为把 ါ 的位置（XPlacement）向右移动同样的量。
+    ါ 靠在自己方格的左端，方格中有空余。
     """
     f = TTFont(path)
     if 'GPOS' not in f:
@@ -886,7 +886,7 @@ def kern_lookups(BT, path, cfg, names, attach, info):
 
 
 def add_to_feature(BT, tag, feat, lookups):
-    """tag のスクリプトの機能 feat に lookup を足す。機能がなければ作る"""
+    """向 tag 文字的功能 feat 添加 lookup。没有该功能时新建"""
     sr = [r for r in BT.ScriptList.ScriptRecord if r.ScriptTag == tag][0]
     FR = BT.FeatureList.FeatureRecord
     done = set()
