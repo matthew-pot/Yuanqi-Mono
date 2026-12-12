@@ -1,4 +1,4 @@
-FONTLOG for 源气等宽 Yuanqi Mono / 源灯等宽 Yuandeng Mono
+FONTLOG for 源气等宽 Yuanqi Mono / 源灯等宽 Yuandeng Mono（简体中文 / English below）
 =========================================================
 
 源气等宽（Yuanqi Mono）是一款支持中文的编程用等宽字体：在 Noto Sans Mono CJK SC 的中文基础上，
@@ -129,3 +129,167 @@ U+3000
 对全部 16 个文件运行 scripts/verify.py 的 25 项检查（沿用 Genspace 的 18 项并作相应调整，
 新增东南亚文字排版、簇宽度、上下范围、虚线圆、不可见字符、中文标点 6 项，以及 Regular 与 Bold 字宽一致）。
 在东南亚文字排版一项中，还确认了靠向所属字的字形，其步进框与相邻字的步进框和原字体一样相接。
+
+
+=========================================================
+English
+=========================================================
+
+Yuanqi Mono (源气等宽) is a monospaced coding font with Chinese support: it combines the Chinese of
+Noto Sans Mono CJK SC with the Latin letters and symbols of Monaspace Argon, and adds the Thai, Lao,
+Khmer and Myanmar scripts. Its sister family Yuandeng Mono (源灯等宽) uses Monaspace Neon.
+The build method is based on Genspace 2.000 (https://github.com/matthew-pot/Genspace-font).
+The licence is the SIL Open Font License 1.1 (see OFL.txt).
+
+
+ChangeLog
+---------
+
+2026-12-12 v1.000
+  - First release. 2 families × Regular/Bold × U+3000 visible/hidden × with/without ligatures,
+    16 files (see CHANGELOG.md).
+
+
+Source fonts and versions
+-------------------------
+
+  Noto Sans Mono CJK SC Regular / Bold   2.004  https://github.com/notofonts/noto-cjk (commit f8d1575)
+  Monaspace Argon Var / Neon Var         1.400  https://github.com/githubnext/monaspace
+                                                (instanced at wdth 100, slnt 0; wght 400 for Regular, 700 for Bold)
+  Noto Sans Thai ExtraCondensed / ExtraCondensedBold     2.002  https://github.com/notofonts/notofonts.github.io
+  Noto Sans Lao ExtraCondensed / ExtraCondensedBold      2.003  (commit 848a0ea, fonts/NotoSans<name>/full/otf)
+  Noto Sans Khmer ExtraCondensed / ExtraCondensedBold    2.004
+  Noto Sans Myanmar ExtraCondensed / ExtraCondensedBold  2.107
+  UDEV Gothic Regular                    2.2.0  https://github.com/yuru7/udev-gothic (visible U+3000 glyph)
+  Noto Sans Mono Regular / Bold                 https://github.com/notofonts/notofonts.github.io (₨ ₭ ₼ ₾)
+  Noto Sans Bengali Regular / Bold              as above (৳)
+
+The source and sha256 of each file are recorded in sources/SOURCES.txt.
+The fonts were built with the Python 3.13, fontTools 4.68.0, skia-pathops and cffsubr bundled with Fontra Pak,
+supplemented by afdko 5.0.1 (otfautohint), OpenType Sanitizer 9.2.0 and uharfbuzz 0.57.0. The steps are in scripts/.
+
+
+Changes made (processing shared with Genspace 2.000 is described in detail in Genspace's FONTLOG.txt)
+------------
+
+Base font (Noto Sans Mono CJK SC)
+  - The outlines, advance widths, vertical metrics and hints of Han characters, kana, Hangul and so on
+    are not changed (checked by item 03 of scripts/verify.py).
+  - The Taiwan-only regional forms (lookups used only by the ZHT locl) were removed, and ZHT was pointed
+    to the Hong Kong (ZHH) substitutions.
+  - 42 glyphs with identical outlines, advance widths and vertical metrics that never appear on the
+    input side of a substitution were merged into one.
+  - 22 Noto variant glyphs with the same shape as characters replaced by Monaspace were redirected
+    to the Monaspace glyphs.
+  - The pwid (GSUB), halt and vhal (GPOS) features were removed.
+  - 146 substitutions whose input is a replaced Latin letter or symbol were removed (except in vert,
+    vrt2, fwid and aalt).
+  - Hangul (width 920) was widened to 1000 and centred in the cell. Full-width characters whose width
+    is not 1000 were also centred.
+  - Characters that should be half width (East Asian Ambiguous and others) but are missing from Monaspace
+    (※, Ⅰ–Ⅻ, enclosed alphanumerics, ⸺ ⸻, etc.) were scaled down to fit the cell (as in Genspace).
+  - Where characters of different widths shared one glyph (55 pairs), the half-width character was
+    given a copy.
+  - The ligatures ﬀ ﬁ ﬂ ﬃ ﬄ (U+FB00–FB04) were removed.
+
+Chinese punctuation
+  - “ ” ‘ ’ — … use Monaspace's half-width glyphs. The base font's full-width glyphs (width 1000 for
+    “ ” ‘ ’ …; — centred from 894 into 1000) are kept and selected with cv96 (quotation marks),
+    cv97 (ellipsis) and cv98 (dash).
+  - Two or more half-width — in a row are replaced by ccmp with glyphs whose joining ends are extended
+    to the cell edge (start, middle, end). This also works in the NL versions.
+  - With cv98, two or three full-width — in a row are merged into one glyph (copies of the base font's
+    ccmp ligature glyphs, centred in widths 2000 and 3000). ⸺ (U+2E3A) and ⸻ (U+2E3B) are scaled to
+    half width by default and use the full-width glyphs with cv98.
+  - Vertical text: the base font has no vertical glyph for — (applications rotate the base font's —).
+    In vertical text the half-width — is changed back to the base font's —, and two or three in a row
+    are merged into one glyph (vert, vrt2). “ ” ‘ ’ … use the base font's vertical glyphs.
+  - · uses the dot of the base font's full-width · moved to the centre of a 500-wide cell
+    (dot centre at height 380).
+  - Language tags (locl) do not change the widths of these characters.
+
+Monaspace
+  - Same processing as Genspace 2.000 (scaled by 500/1240, vertical stretching of box-drawing characters,
+    moving and scaling symbols that overflow the cell, positions of 57 combining mark glyphs,
+    78 Texture Healing glyphs, symbols not ported, ligatures in rlig).
+  - The symbols not ported are the same as in Genspace (274 characters found only in Monaspace).
+  - · is not ported (see above).
+
+Southeast Asian scripts (Noto Sans Thai / Lao / Khmer / Myanmar ExtraCondensed)
+  - Ranges: Thai U+0E00–0E7F (U+0E3F ฿ uses the Monaspace glyph), Lao U+0E80–0EFF,
+    Khmer U+1780–17FF and U+19E0–19FF, Myanmar U+1000–109F, U+AA60–AA7F and U+A9E0–A9FF.
+    Characters: Thai 87 (including ฿), Lao 83, Khmer 146, Myanmar 223.
+  - The glyphs reachable from these characters through the features below were extracted
+    (Thai 115, Lao 122, Khmer 333, Myanmar 536, excluding the dotted circle ◌ and U+200B–200D).
+  - Glyphs were scaled to 0.85 in both directions, with the baseline aligned to the Latin letters.
+  - Widths: in Thai and Lao every glyph with an advance is 500 (the ligatures ฤๅ ฦๅ are 1000).
+    In Khmer and Myanmar a scaled advance a of at most 550 becomes 500, at most 1050 becomes 1000,
+    and anything wider 1500. Glyphs with zero advance stay 0.
+    The number of cells is decided from the Regular advance, and Bold uses the same cells (deciding per
+    weight would give 12 glyphs, such as Khmer ២ ៧ ឩ, different widths in Regular and Bold, so columns
+    would shift when switching to bold).
+    Glyphs are centred, and only those whose ink is wider than the cell width minus 20 are condensed
+    horizontally (Regular: Thai 1, Lao 3, Khmer 0, Myanmar 1 glyphs; Bold: Thai 7, Lao 4, Khmer 6,
+    Myanmar 5 glyphs).
+    Glyphs whose ink overflows the cell by more than 10 on either side were moved into the cell.
+    In Khmer and Myanmar, tails that extend more than 30 beyond the right of the advance (such as ဉ)
+    are designed to sit under the next character, so they are not condensed and are left to overhang.
+  - Dependent glyphs with an advance in Khmer and Myanmar (subscript consonants, ျ, ာ, ါ, း, ា, ះ, etc.,
+    and glyphs substituted from them; 54 Khmer and 54 Myanmar glyphs) keep a width of 500 but are not
+    centred: their origin is aligned with the end of the previous character's advance.
+    Vowel signs written before the consonant (េ ែ ៃ, ေ) lean towards the next character.
+    In the source fonts the advance boxes of neighbouring characters touch; to keep that relationship,
+    horizontal shifts (XPlacement) depending on how the neighbours sit in their cells are applied by
+    contextual GPOS lookups registered in dist.
+    They touch exactly even with up to 3 dependent glyphs between them and their base. Advances do
+    not change.
+    Centring is avoided because it would pull glyphs that wrap under the consonant (្ប, ျ, etc.) away
+    from it.
+  - The blank glyphs that Myanmar GSUB inserts after wide subscript consonants (sp1–sp14, advances
+    30–260, no outline) were rounded to multiples of 500 like the dist advance adjustments, giving
+    width 0. When the next glyph leans towards the previous character, it is shifted right by the
+    amount of the blank.
+  - Glyphs written before and wrapping around the next consonant (the forms of Myanmar ြ, Khmer ្រ)
+    are 500 wide and placed at the right of the cell (overhanging it) to keep their position relative
+    to the next consonant.
+  - Glyphs with zero advance were moved left by the centring offset of 500-wide glyphs (the median),
+    so that without positioning they fall over the previous character.
+  - GSUB: Thai ccmp, liga, locl; Lao ccmp, locl; Khmer ccmp, locl, pref, blwf, abvf, pstf, pres, blws,
+    abvs, psts, clig, liga; Myanmar ccmp, locl, blwf, blws, abvs were ported with renamed glyphs.
+  - GPOS: Thai mark, mkmk, dist; Lao mark, mkmk; Khmer mark, mkmk, abvm, blwm, dist; Myanmar mark, mkmk,
+    dist were ported. Anchors were transformed like their glyphs (scale, position in the cell,
+    horizontal condensing ratio). Placement values were scaled by 0.85 and advance values rounded to
+    multiples of 500 (3 Khmer dist values became 0). kern, aalt, ss01 and ordn were not ported.
+    As an exception, 5 Myanmar kern adjustments that move ါ to the right after a wide mark above the
+    consonant (such as kinzi) were ported as a shift of the position of ါ by the same amount instead of
+    an advance change (otherwise the mark and ါ overlap).
+  - GDEF: glyph classes, mark attachment classes (Myanmar) and mark glyph sets were merged into the
+    base font's GDEF.
+  - The scripts thai, lao , khmr and mym2 were registered in GSUB and GPOS with only the features above
+    (for Myanmar the KSW and MON language systems were also ported).
+  - The dotted circle ◌ (U+25CC) uses the Monaspace glyph; the anchors of Noto's ◌ were transformed so
+    that the centre of Noto's ◌ matches the centre of Monaspace's ◌.
+  - U+200B–200D are glyphs with width 0 and no outline.
+  - ៛ (U+17DB) is included as part of Khmer (Genspace ported it from Noto Sans Khmer Regular).
+  - Each script has its own font dict (FD), and otfautohint was run with Noto's BlueValues and other
+    values scaled by 0.85.
+
+U+3000
+  - Non-HS versions use UDEV Gothic's visible glyph (with thicker lines in Bold). HS versions use the
+    base font's blank.
+
+Metadata
+  - Names: Yuanqi Mono / Yuandeng Mono (English), 源气等宽 / 源灯等宽 (Simplified Chinese 0x0804,
+    nameID 1 and 4).
+  - Version 1.000, achVendID GNSP. ulUnicodeRange sets Thai (24), Lao (25), Myanmar (74) and Khmer (80),
+    but not Bengali (16). ulCodePageRange sets Thai (874).
+
+
+Checks
+------
+
+All 16 files were checked with the 25 items of scripts/verify.py (the 18 items of Genspace, adapted,
+plus 6 new items for Southeast Asian shaping, cluster widths, vertical extent, dotted circle, invisible
+characters and Chinese punctuation, and one for equal advances in Regular and Bold).
+The Southeast Asian shaping item also confirms that, for glyphs leaning towards their base, the advance
+box touches the neighbouring box just as in the source fonts.
