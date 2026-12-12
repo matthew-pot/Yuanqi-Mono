@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""源气等宽（Yuanqi Mono）・源灯等宽（Yuandeng Mono）ビルドスクリプト（仕様書 v1.0）
+"""源气等宽（Yuanqi Mono）· 源灯等宽（Yuandeng Mono）构建脚本
 
-Genspace 2.000 の build.py を基にしている。Fontra Pak 内蔵の Python 3.13 と fontTools で実行する（tools/fpython）。
-使い方: fpython build.py --family argon|neon --weight Regular|Bold [--nl] [--hs] --out DIR
-argon → 源气等宽（Monaspace Argon）、neon → 源灯等宽（Monaspace Neon）
+以 Genspace 2.000 的 build.py 为基础。用 Fontra Pak 内置的 Python 3.13 和 fontTools 运行（tools/fpython）。
+用法：fpython build.py --family argon|neon --weight Regular|Bold [--nl] [--hs] --out DIR
+argon → 源气等宽（Monaspace Argon），neon → 源灯等宽（Monaspace Neon）
 """
 import argparse
 import io
@@ -33,7 +33,7 @@ from fontTools.ttLib import TTFont, newTable  # noqa: E402
 from fontTools.ttLib.tables import otTables as ot  # noqa: E402
 from fontTools.varLib import instancer  # noqa: E402
 
-# 移植元のフォントは、リポジトリの sources/ か、その1つ上の sources/ に置く。SOURCES_DIR でも指定できる
+# 来源字体放在仓库的 sources/ 或其上一级的 sources/ 中，也可用 SOURCES_DIR 指定
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = HERE if os.path.isdir(os.path.join(HERE, 'sources', 'noto-cjk-sc')) else os.path.dirname(HERE)
 SRC = os.environ.get('SOURCES_DIR') or os.path.join(ROOT, 'sources')
@@ -54,55 +54,55 @@ PATHS = {
 }
 
 HALF, FULL = 500, 1000
-# 中国語の約物（仕様書 4.5）。土台の全角の字形を残し、cv96〜cv98 で切り替える
+# 中文标点。保留基础字体的全角字形，用 cv96–cv98 切换
 CP_QUOTES = (0x201C, 0x201D, 0x2018, 0x2019)
 CP_ELLIPSIS = 0x2026
 CP_DASH = 0x2014
 CP_KEEP = set(CP_QUOTES) | {CP_ELLIPSIS, CP_DASH}
 MIDDLE_DOT = 0x00B7
-MSCALE = 500 / 1240            # Monaspace（UPM 2000、字幅 1240）→ 半角 500。縦横同じ倍率
+MSCALE = 500 / 1240            # Monaspace（UPM 2000，字宽 1240）→ 半角 500。横竖倍率相同
 LINE_TOP, LINE_BOTTOM = 1160, -288
 VORG_Y = 880
 EM_CENTER_Y = 380              # (880 + -120) / 2
-OVERHANG_TOL = 10              # 升からのはみ出しの許容量（文字に割り当てた字形）
-FIT_MARGIN = 10                # 升に収まらない字を縮めるときの左右の余白
-MARK_GAP = 70                  # 合成した字で、記号どうしの間隔（Monaspace の単位）
-NL_STRETCH = 1.5               # ローマ数字を縮めるときに許す縦横比（縦/横）
-EMBOLDEN_K = 0.5               # 縮めて細くなった線を太らせる割合
-NOTO_CAP = 735                 # Noto Sans Mono CJK の欧文の大文字の高さ（SC も同じ）
+OVERHANG_TOL = 10              # 超出方格的容许量（分配给字符的字形）
+FIT_MARGIN = 10                # 缩小放不进方格的字时左右的余量
+MARK_GAP = 70                  # 合成字中符号之间的间距（Monaspace 单位）
+NL_STRETCH = 1.5               # 缩小罗马数字时允许的纵横比（纵/横）
+EMBOLDEN_K = 0.5               # 加粗因缩小而变细的笔画的比例
+NOTO_CAP = 735                 # Noto Sans Mono CJK 拉丁大写字母的高度（SC 相同）
 
-# 移植しない Monaspace の記号（仕様書 4.1・4.2）
+# 不移植的 Monaspace 符号
 KEEP_SYMBOLS = set(map(ord, '☐☑☒✔✗✘❯❱➤⚡⚫⚪☰✕✖❮❰'))
 
 
-# グリフ数の上限に収めるため追加で外す記号（仕様書 4.2「足りない場合は、移植しない記号を増やして調整」）
-EXTRA_DROP = set(map(ord, '⏩⏪⏫⏬◽◾⬛⬜⭐⭕'      # 絵文字として表示される全角の記号
-                         '⮨⮩⮪⮫⮬⮭⮮⮯'          # 装飾的な矢印
-                         '⮽⮾⮿⯀⯁⯂⯃⯄⯆⯈⯊⯋⯌⯍⯎⯏'  # 装飾的な図形
-                         '⭑⭒⭓⭔⭖⭗'))           # 小型の星・多角形
+# 为不超过字形数上限而额外去掉的符号（不够时通过增加不移植的符号来调整）
+EXTRA_DROP = set(map(ord, '⏩⏪⏫⏬◽◾⬛⬜⭐⭕'      # 会显示为表情符号的全角符号
+                         '⮨⮩⮪⮫⮬⮭⮮⮯'          # 装饰性箭头
+                         '⮽⮾⮿⯀⯁⯂⯃⯄⯆⯈⯊⯋⯌⯍⯎⯏'  # 装饰性图形
+                         '⭑⭒⭓⭔⭖⭗'))           # 小型星形、多边形
 
 
 def drop_symbol(u):
     if u in EXTRA_DROP:
         return True
-    if 0x1F780 <= u <= 0x1F7FF:      # 拡張幾何学図形
+    if 0x1F780 <= u <= 0x1F7FF:      # 几何图形扩展
         return True
-    if 0x1F800 <= u <= 0x1F8FF:      # 補助矢印 C
+    if 0x1F800 <= u <= 0x1F8FF:      # 补充箭头 C
         return True
-    if 0x1F550 <= u <= 0x1F567:      # 時計の絵文字
+    if 0x1F550 <= u <= 0x1F567:      # 时钟表情符号
         return True
-    if 0x1F000 <= u <= 0x1F77F:      # その他の絵文字・装飾用の引用符（🙶🙷🙸）
+    if 0x1F000 <= u <= 0x1F77F:      # 其他表情符号、装饰性引号（🙶🙷🙸）
         return True
-    if 0x1FBF0 <= u <= 0x1FBF9:      # 7セグメント数字
+    if 0x1FBF0 <= u <= 0x1FBF9:      # 七段数字
         return True
-    if 0x1D400 <= u <= 0x1D7FF:      # 二重線の数学文字
+    if 0x1D400 <= u <= 0x1D7FF:      # 双线数学字母
         return True
-    if u == 0x107B2:                 # 小型大文字 Y の修飾文字
+    if u == 0x107B2:                 # 小型大写 Y 修饰字母
         return True
-    if 0xE120 <= u <= 0xE13F:        # Monaspace の内部用の字形（版数表示「V1.400」など）
+    if 0xE120 <= u <= 0xE13F:        # Monaspace 内部用字形（如版本号“V1.400”）
         return True
     if (0x2600 <= u <= 0x26FF or 0x2700 <= u <= 0x27BF) and u not in KEEP_SYMBOLS:
-        return True                  # 天体・易の卦・サイコロ・装飾の星など
+        return True                  # 天体、易卦、骰子、装饰星形等
     return False
 
 
@@ -120,7 +120,7 @@ def is_zero_width(u):
 
 
 def is_line_char(u):
-    """行の高さちょうどに伸縮する字（罫線・ブロック要素・Powerline・レガシーコンピューティング）"""
+    """伸缩到正好一行高度的字（制表符、方块元素、Powerline、旧式计算机符号）"""
     return 0x2500 <= u <= 0x259F or 0xE0A0 <= u <= 0xE0D7 or 0x1FB00 <= u <= 0x1FBEF
 
 
@@ -129,7 +129,7 @@ def log(*a):
 
 
 # ---------------------------------------------------------------------------
-# 輪郭の処理
+# 轮廓处理
 # ---------------------------------------------------------------------------
 
 def record(glyphset, name):
@@ -139,7 +139,7 @@ def record(glyphset, name):
 
 
 def simplify(rec):
-    """重なりを除去した pathops.Path を返す"""
+    """返回去除重叠后的 pathops.Path"""
     path = pathops.Path()
     rec.replay(path.getPen())
     path.simplify(fix_winding=True)
@@ -153,21 +153,21 @@ def rec_bounds(rec):
 
 
 def make_charstring(path_or_rec, transform, width, private, gsubrs):
-    """変換して CFF の字形にする。外側の輪郭は反時計回りにそろえる"""
+    """变换后生成 CFF 字形。外轮廓统一为逆时针"""
     rp = RecordingPen()
     tp = TransformPen(rp, transform)
     if isinstance(path_or_rec, pathops.Path):
         path_or_rec.draw(tp)
     else:
         path_or_rec.replay(tp)
-    # 2次曲線は先に3次曲線へ直す（直した後の制御点も丸めの判定に含めるため）
+    # 先把二次曲线转为三次曲线（使转换后的控制点也纳入取整判断）
     cub = _CubicRecorder()
     rp.replay(cub)
     rp = cub
     ap = AreaPen()
     rp.replay(ap)
     exact = abs(ap.value)
-    # 整数に丸めたときの面積の誤差。細い字で 1.2% を超えるなら 1/4 単位の座標で書く
+    # 取整时的面积误差。细字超过 1.2% 时用 1/4 单位的坐标写出
     quantum = 1
     if exact > 1:
         ap2 = AreaPen()
@@ -175,14 +175,14 @@ def make_charstring(path_or_rec, transform, width, private, gsubrs):
         if abs(abs(ap2.value) - exact) / exact > 0.012:
             quantum = 4
     pen = T2CharStringPen(width, None, roundTolerance=0.5 if quantum == 1 else 0)
-    target = ReverseContourPen(pen) if ap.value < 0 else pen   # 時計回り（TrueType の向き）なら反転する
+    target = ReverseContourPen(pen) if ap.value < 0 else pen   # 若为顺时针（TrueType 方向）则反转
     _round_replay(rp, target, quantum)
     cs = pen.getCharString(private=private, globalSubrs=gsubrs)
     return cs
 
 
 class _CubicRecorder(BasePen):
-    """2次曲線を3次曲線に直して記録する（TrueType の全点が制御点の輪郭にも対応）"""
+    """把二次曲线转为三次曲线并记录（也支持 TrueType 全部为控制点的轮廓）"""
 
     def __init__(self):
         super().__init__(None)
@@ -226,7 +226,7 @@ def tr_bounds(b, t):
 
 
 def shift_program(prog, dx, new_width, nominal, default):
-    """ヒントを保ったまま字形を横に dx 動かし、字幅を new_width にする"""
+    """保留提示，把字形横向移动 dx，字宽设为 new_width"""
     out, args = [], []
     width_done = seen_v = moved = False
     stem_ops = ('hstem', 'hstemhm', 'vstem', 'vstemhm')
@@ -278,7 +278,7 @@ def shift_program(prog, dx, new_width, nominal, default):
 
 
 # ---------------------------------------------------------------------------
-# GSUB の補助
+# GSUB 辅助
 # ---------------------------------------------------------------------------
 
 def iter_subtables(L):
@@ -288,7 +288,7 @@ def iter_subtables(L):
 
 
 def remap_outputs(gsub, mp):
-    """置換の出力側のグリフ名を付け替える"""
+    """改换替换输出端的字形名"""
     for _, st in iter_subtables(gsub.table.LookupList.Lookup):
         tp = st.LookupType
         if tp == 1:
@@ -313,7 +313,7 @@ def remap_outputs(gsub, mp):
 
 
 def drop_inputs(gsub, lookup_ids, bad):
-    """指定した lookup から、入力が bad に含まれる置換を外す（単純な置換のみ）"""
+    """从指定的 lookup 中去掉输入属于 bad 的替换（仅限单一替换）"""
     n = 0
     L = gsub.table.LookupList.Lookup
     for li in lookup_ids:
@@ -341,7 +341,7 @@ def feature_lookups(table):
 
 
 def sort_features(T):
-    """FeatureList をタグ順に並べ直す（LangSys の番号も付け替える）"""
+    """按标签顺序重排 FeatureList（同时改写 LangSys 的编号）"""
     FR = T.FeatureList.FeatureRecord
     idx = sorted(range(len(FR)), key=lambda i: (FR[i].FeatureTag, i))
     remap = {old: new for new, old in enumerate(idx)}
@@ -358,7 +358,7 @@ def sort_features(T):
 
 
 # ---------------------------------------------------------------------------
-# 本体
+# 主体
 # ---------------------------------------------------------------------------
 
 def names_for(family, bold, nl, hs):
@@ -382,8 +382,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--family', choices=('argon', 'neon'), required=True)
     ap.add_argument('--weight', choices=('Regular', 'Bold'), required=True)
-    ap.add_argument('--nl', action='store_true', help='合字なし版')
-    ap.add_argument('--hs', action='store_true', help='U+3000 可視化なし版')
+    ap.add_argument('--nl', action='store_true', help='无连字版')
+    ap.add_argument('--hs', action='store_true', help='U+3000 不可见版')
     ap.add_argument('--out', required=True)
     ap.add_argument('--no-hint', action='store_true')
     a = ap.parse_args()
@@ -393,7 +393,7 @@ def main():
     report = {'name': nm}
     log('build', nm['ps'])
 
-    # ---- 土台 ---------------------------------------------------------------
+    # ---- 基础字体 ---------------------------------------------------------------
     base = TTFont(PATHS['noto'].format(w=a.weight))
     for t in list(base.keys()):
         base[t]
@@ -412,7 +412,7 @@ def main():
     for u, g in bcmap.items():
         brev[g].add(u)
     uvs_glyphs = set()
-    selectors = set()   # 異体字セレクタ。subset で要求しないと IVS の対応表が丸ごと捨てられる
+    selectors = set()   # 异体字选择符。subset 时不要求的话，IVS 对应表会整个被丢弃
     for st in base['cmap'].tables:
         if st.format == 14:
             selectors |= set(st.uvsDict)
@@ -425,7 +425,7 @@ def main():
     feats = feature_lookups(gsub.table)
     log('base glyphs', len(base.getGlyphOrder()))
 
-    # 元の字形の同一判定用（ヒントを含む命令列と字幅・縦の値）
+    # 用于判断与原字形是否相同（含提示的指令序列、字宽和竖排数值）
     def cs_key(g):
         c = cs_all[g]
         c.decompile()
@@ -445,17 +445,17 @@ def main():
     port = set()
     dropped = []
     for u in mcmap:
-        if drop_symbol(u) and u not in bcmap:   # Monaspace にしかない記号だけを外す
+        if drop_symbol(u) and u not in bcmap:   # 只去掉 Monaspace 独有的符号
             dropped.append(u)
             continue
         if u in bcmap and eaw(u) in 'WF':
-            continue          # 全角・幅広の文字は土台の字形を残す
+            continue          # 全角、宽字符保留基础字体的字形
         if u == MIDDLE_DOT:
-            continue          # · は土台の点を半角の升目に移して作る（仕様書 4.5）
+            continue          # · 由把基础字体的圆点移到半角方格中得到
         port.add(u)
     report['monaspace_dropped'] = len(dropped)
 
-    # Texture Healing は calt で使われる一部の文字の分だけ
+    # Texture Healing 只包含 calt 用到的部分字符
     heal_bases = ('E F I L M S T W f i j l m t v w underscore percent ampersand at one seven '
                   'Eacute Egrave Ecircumflex Edieresis iacute Iacute icircumflex Icircumflex '
                   'idieresis Idieresis ae AE').split()
@@ -489,14 +489,14 @@ def main():
     s1 = msubset(f1, [], True)
     gl = set(s1.getGlyphOrder()) | set(healing)
     mono = msubset(f1 + ['calt', 'locl', 'aalt', 'fwid'], sorted(gl), False)
-    # 置き換え先として残った字形にも cmap が付くので、取り込む文字だけに絞る
+    # 作为替换目标保留的字形也会带 cmap，因此只保留要收录的字符
     mcm = {u: g_ for u, g_ in mono.getBestCmap().items() if u in port}
     mgo = mono.getGlyphOrder()
     mgs = mono.getGlyphSet()
     report['monaspace_glyphs'] = len(mgo) - 1
     log('monaspace subset', len(mgo), 'healing', len(healing))
 
-    # ---- Monaspace の字形の行き先（土台の字形を差し替えるか、新しく足すか） ----
+    # ---- Monaspace 字形的去向（替换基础字体字形，还是新增） ----
     mchars = defaultdict(set)
     for u, g in mcm.items():
         mchars[g].add(u)
@@ -509,8 +509,8 @@ def main():
         for u in sorted(mchars.get(mg, ())):
             bg = bcmap.get(u)
             if bg is None or bg in used_bg or bg in uvs_glyphs or u in CP_KEEP:
-                continue      # 中国語の約物は土台の全角の字形を残すので、枠を再利用しない
-            # bg を使う土台の文字がすべてこの字形に置き換わるときだけ再利用する
+                continue      # 中文标点保留基础字体的全角字形，因此不复用其位置
+            # 只有使用 bg 的基础字体字符全部替换为该字形时才复用
             if all(c in port and mcm.get(c) == mg for c in brev[bg]):
                 chosen = bg
                 break
@@ -518,19 +518,19 @@ def main():
             target[mg] = chosen
             used_bg.add(chosen)
         else:
-            target[mg] = None   # 後で新しい CID を割り当てる
+            target[mg] = None   # 之后分配新的 CID
     reused = {v for v in target.values() if v}
     report['reused_base_glyphs'] = len(reused)
 
-    # ---- 土台の字形の整理 ------------------------------------------------------
-    # 置き換える文字の cmap を外す（再利用しない分は後で足す）
+    # ---- 整理基础字体的字形 ------------------------------------------------------
+    # 去掉被替换字符的 cmap（不复用的部分之后再加）
     new_cmap = dict(bcmap)
     for u in port:
         new_cmap.pop(u, None)
     for u in list(new_cmap):
-        if 0xFB00 <= u <= 0xFB06:   # 合字 ﬁ などは削除する
+        if 0xFB00 <= u <= 0xFB06:   # 删除 ﬁ 等连字
             del new_cmap[u]
-    # 置き換え後の土台の字形と同一の別字形（hwid などが指す）を付け替える
+    # 改写与替换后基础字体字形相同的其他字形（hwid 等所指）
     keys = {}
     for bg in reused:
         keys.setdefault(cs_key(bg), bg)
@@ -547,8 +547,8 @@ def main():
     remap_outputs(gsub, dup)
     report['noto_latin_alternates_remapped'] = len(dup)
 
-    # ピンインの合成用の合字（Ê̄ Ê̌ ê̄ ê̌）。入力の字を置き換えるので、後で Monaspace の字形で作り直す
-    pinyin_ligs = []    # (土台の文字, [記号], 合字の字形)
+    # 拼音合成用的连字（Ê̄ Ê̌ ê̄ ê̌）。输入字符会被替换，因此之后用 Monaspace 字形重新制作
+    pinyin_ligs = []    # (基础字体字符, [符号], 连字字形)
     for li in sorted(feats.get('ccmp', ())):
         for st in L[li].SubTable:
             st = real(st)
@@ -563,11 +563,11 @@ def main():
                     if not all(ud.category(chr(m)) == 'Mn' and m in port for m in us[1:]):
                         continue
                     if len(ud.normalize('NFD', chr(us[0]))) < 2:
-                        continue   # 記号が重なる字（上に記号のある Ê ê）だけ。M̄ などは記号の位置合わせで足りる
+                        continue   # 只处理符号会重叠的字（上方已有符号的 Ê ê）。M̄ 等靠符号定位即可
                     pinyin_ligs.append((us[0], us[1:], lg.LigGlyph))
     report['pinyin_ligatures'] = [ud.normalize('NFC', chr(b) + ''.join(map(chr, m))) for b, m, _ in pinyin_ligs]
 
-    # 置き換えた字形・縮める字形から、升目を崩す置き換えを外す
+    # 从被替换、被缩小的字形中去掉会破坏方格的替换
     replaced_inputs = set(reused)
     no_touch = set()
     for tag in ('vert', 'vrt2', 'fwid', 'aalt'):
@@ -576,7 +576,7 @@ def main():
     n = drop_inputs(gsub, other, replaced_inputs)
     report['dropped_rules_on_replaced'] = n
 
-    # 台湾の地域別字形は香港の字形に振り替える（Genspace の逆。仕様書 4.2）
+    # 台湾的地区字形改用香港字形（与 Genspace 相反）
     tw_lookups = set()
     for sr in gsub.table.ScriptList.ScriptRecord:
         lss = {l.LangSysTag: l.LangSys for l in sr.Script.LangSysRecord}
@@ -590,7 +590,7 @@ def main():
             lss['ZHT '].FeatureIndex = list(lss['ZHH '].FeatureIndex)
     report['tw_lookups'] = sorted(tw_lookups)
 
-    # cmap を書き換える
+    # 改写 cmap
     for st in base['cmap'].tables:
         if st.format == 14:
             continue
@@ -607,7 +607,7 @@ def main():
                     st.cmap[u] = target[mg]
     base['cmap'].tables = [st for st in base['cmap'].tables if st.platformID != 1]
 
-    # 輪郭・字幅・縦書きの値が完全に同じ字形を1つにまとめる（入力側に現れない字形だけ）
+    # 把轮廓、字宽、竖排数值完全相同的字形合并为一个（仅限不出现在输入端的字形）
     inputs = collect_input_glyphs(base)
     groups = defaultdict(list)
     for g in base.getGlyphOrder()[1:]:
@@ -633,7 +633,7 @@ def main():
     report['duplicates_merged'] = len(merge)
     log('duplicates merged', len(merge))
 
-    # 置き換えで新しい字形になった字に、土台の縦書き用の字形を引き継ぐ
+    # 让因替换而换成新字形的字符继承基础字体的竖排字形
     carry = defaultdict(dict)
     keep_extra = set()
     for u in port:
@@ -655,10 +655,10 @@ def main():
                     break
     report['vertical_carried'] = {k: len(v) for k, v in carry.items()}
     keep_extra |= {lg for _, _, lg in pinyin_ligs}
-    # 中国語の約物の全角の字形（cv96〜cv98 の出力）と、破折号をまとめる合字の出力
+    # 中文标点的全角字形（cv96–cv98 的输出），以及合并破折号的连字输出
     cp_base = {u: bcmap[u] for u in CP_KEEP if u in bcmap}
     keep_extra |= set(cp_base.values())
-    dash_ligs = {}      # 部品の数 → 土台の合字の字形（—— → ⸺、——— → ⸻）
+    dash_ligs = {}      # 部件数 → 基础字体的连字字形（—— → ⸺、——— → ⸻）
     for li in sorted(feats.get('ccmp', ())):
         for st in L[li].SubTable:
             st = real(st)
@@ -670,7 +670,7 @@ def main():
     report['cp_base'] = {'U+%04X' % u: g for u, g in sorted(cp_base.items())}
     report['dash_ligatures'] = {str(k): v for k, v in sorted(dash_ligs.items())}
 
-    # 到達できる字形を求める（aalt を除く）。aalt から到達不能な字形を外す
+    # 求可达字形（不含 aalt）。从 aalt 中去掉不可达字形
     keep_feats = sorted(set(feats) - {'pwid', 'aalt'})
     gpos_drop = {'halt', 'vhal', 'palt', 'vpal', 'kern', 'vkrn'}
     gpos_feats = sorted({fr.FeatureTag for fr in base['GPOS'].table.FeatureList.FeatureRecord} - gpos_drop)
@@ -715,7 +715,7 @@ def main():
                         st.alternates[k] = v
     log('reachable', len(reach))
 
-    # 土台を絞り込む
+    # 精简基础字体
     o = subset.Options()
     o.layout_features = keep_feats + ['aalt']
     o.layout_closure = False
@@ -739,7 +739,7 @@ def main():
         if st.format != 14:
             cm.update(st.cmap)
     s.populate(unicodes=sorted(set(cm) | selectors), glyphs=sorted(reach))
-    # GPOS の機能は別に指定する（halt・vhal を外す）
+    # GPOS 功能另行指定（去掉 halt、vhal）
     o.layout_features = sorted(set(keep_feats + ['aalt'] + gpos_feats))
     s.subset(base)
     for t in list(base.keys()):
@@ -748,7 +748,7 @@ def main():
     report['base_glyphs_kept'] = len(go)
     log('base after subset', len(go))
 
-    # ---- グリフ数の予算 --------------------------------------------------------
+    # ---- 字形数预算 --------------------------------------------------------
     new_mono = [mg for mg in mgo if mg != '.notdef' and not target[mg]]
     extra_cur = [0x20A8, 0x20AD, 0x20BC, 0x20BE, 0x17DB, 0x09F3]
     total = len(go) + len(new_mono) + len(extra_cur)
@@ -757,7 +757,7 @@ def main():
     if total > 65535:
         raise SystemExit('glyph budget exceeded: %d' % total)
 
-    # ---- CFF の準備 -------------------------------------------------------------
+    # ---- 准备 CFF -------------------------------------------------------------
     cff = base['CFF '].cff
     td = cff.topDictIndex[0]
     cs_all = td.CharStrings
@@ -769,7 +769,7 @@ def main():
     used = {int(g[3:]) for g in go if g.startswith('cid')}
     free = iter(c for c in range(1, 65535) if c not in used)
 
-    # 移植した字の専用の字形グループ（FD）
+    # 移植字符专用的字形组（FD）
     fd = FontDict()
     fd0 = td.FDArray[0]
     if hasattr(fd0, 'FontMatrix'):
@@ -811,9 +811,9 @@ def main():
 
     from fontTools.misc.psCharStrings import T2CharString
 
-    # ---- 注音符号の声調記号：位置合わせ（GPOS mark）用に土台の結合記号を複製して残す ------------
-    # 土台の mark は注音符号の上に記号を置く。その記号を Monaspace の字形に置き換えると形と位置が
-    # 崩れるので、置き換える前の字形を複製し、注音符号の後ろでだけ複製に切り替える（GSUB）。
+    # ---- 注音声调符号：为定位（GPOS mark）复制并保留基础字体的组合符号 ------------
+    # 基础字体的 mark 把符号放在注音符号上。若把这些符号换成 Monaspace 的字形，形状和位置
+    # 会走样，因此复制替换前的字形，只在注音符号后面切换为副本（GSUB）。
     gp = base['GPOS'].table
     mark_copy = {}
     bopo_bases = set()
@@ -851,7 +851,7 @@ def main():
                 st.MarkArray.MarkCount = len(kept)
     report['bopomofo_mark_copies'] = len(mark_copy)
 
-    # ---- Monaspace の字形を移す --------------------------------------------------
+    # ---- 移植 Monaspace 的字形 --------------------------------------------------
     mnames = {}
     for mg in mgo:
         if mg == '.notdef':
@@ -861,14 +861,14 @@ def main():
     line_mgs = {mcm[u] for u in mcm if is_line_char(u)}
     wide_mgs = {mcm[u] for u in mcm if eaw(u) in 'WF'}
     mhm = mono['hmtx'].metrics
-    # 罫線の縦方向：Monaspace の行の範囲を土台の行の上端／下端に合わせる
+    # 制表符纵向：把 Monaspace 的行范围对齐基础字体行的上端／下端
     lb = rec_bounds(record(mgs, mcm[0x2502]))
     ly0, ly1 = lb[1], lb[3]
     sy_line = (LINE_TOP - LINE_BOTTOM) / (ly1 - ly0)
     dy_line = LINE_BOTTOM - ly0 * sy_line
     report['line_scale_y'] = round(sy_line, 5)
     blue = {}
-    # 結合記号の分類と、升からはみ出してよい字形（合字と Texture Healing の字形）
+    # 组合符号的分类，以及允许超出方格的字形（连字和 Texture Healing 字形）
     mclass = mono['GDEF'].table.GlyphClassDef.classDefs if 'GDEF' in mono else {}
     mono_L = mono['GSUB'].table.LookupList.Lookup
     mono_feats = feature_lookups(mono['GSUB'].table)
@@ -901,9 +901,9 @@ def main():
         pb = path.bounds if path.contours and len(list(path.contours)) else None
         b0 = tr_bounds(pb, t)
         if w0 == 0 and mclass.get(mg) == 3 and b0 and (b0[0] + b0[2]) / 2 > 0:
-            # 結合記号：Monaspace は記号を自分の升（0〜字幅）に描き、位置合わせ（GPOS）で前の字に
-            # 重ねる前提。土台の GPOS があると HarfBuzz の自動の位置合わせが働かないので、
-            # 字形そのものを前の字の升（−500〜0）に描く
+            # 组合符号：Monaspace 把符号画在自己的方格（0 到字宽）中，前提是用定位（GPOS）
+            # 叠到前一个字上。有了基础字体的 GPOS，HarfBuzz 的自动定位就不起作用，
+            # 因此直接把字形画在前一个字的方格（−500 到 0）中
             t = (t[0], 0, 0, t[3], t[4] - HALF, t[5])
             marks_moved += 1
         elif width and b0 and mg not in line_mgs and mg not in overflow_ok:
@@ -916,7 +916,7 @@ def main():
                     for u in mrev.get(mg, ()):
                         fit_shift['U+%04X' % u] = round(dx, 1)
             else:
-                # 升に収まらない字は、升の中央に縮める（平たい字は横だけ）
+                # 放不进方格的字缩小到方格中央（扁平的字只缩横向）
                 s_ = (width - 2 * FIT_MARGIN) / iw
                 sy_ = 1.0 if ih < 200 else s_
                 cx, cy = (b0[0] + b0[2]) / 2, (b0[1] + b0[3]) / 2
@@ -932,8 +932,8 @@ def main():
     report['fit_shift'] = fit_shift
     report['fit_scale'] = fit_scale
 
-    # ---- 半角の — をつなぐ字形（始まり・中間・終わり。仕様書 4.5） ----------------------------
-    # Monaspace の — は升目の左右に余白がある。つながる側の端を升目の端まで延ばした長方形を作る
+    # ---- 连接半角 — 的字形（开头、中间、结尾） ----------------------------
+    # Monaspace 的 — 在方格左右有余白。制作把相接一端延伸到方格边缘的矩形
     dash_name = mnames[mcm[CP_DASH]]
     db = tr_bounds(simplify(record(mgs, mcm[CP_DASH])).bounds, (MSCALE, 0, 0, MSCALE, 0, 0))
     dash_var = {}
@@ -950,8 +950,8 @@ def main():
         dash_var[kind] = ng
     report['dash_variants'] = dash_var
 
-    # ---- 半角の ·：土台の点を升目の中央（点の中心の高さ 380）に移す --------------------------------
-    mid_src = base['cmap'].getBestCmap()[MIDDLE_DOT]   # 重複の統合で付け替わっている場合がある
+    # ---- 半角 ·：把基础字体的圆点移到方格中央（圆点中心高度 380） --------------------------------
+    mid_src = base['cmap'].getBestCmap()[MIDDLE_DOT]   # 合并重复字形时可能已被改写
     mrec = record(bgs, mid_src)
     mb_ = rec_bounds(mrec)
     t_mid = (1, 0, 0, 1, HALF / 2 - (mb_[0] + mb_[2]) / 2, EM_CENTER_Y - (mb_[1] + mb_[3]) / 2)
@@ -960,12 +960,12 @@ def main():
     set_glyph(mid_name, cs, HALF, tr_bounds(mb_, t_mid), new_fd, new=True)
     report['middle_dot'] = dict(src=mid_src, center=[HALF / 2, EM_CENTER_Y])
 
-    # ---- Monaspace の字形と記号を組み合わせて、Monaspace にない欧文の字を作る ------------------
+    # ---- 组合 Monaspace 的字形和符号，制作 Monaspace 没有的拉丁字母 ------------------
     mgo_set = set(mgo)
     xh_top = rec_bounds(record(mgs, mcm[ord('x')]))[3]
 
     def composition(u):
-        """u を「Monaspace にある字 + Monaspace にある結合記号」に分ける。分けられなければ None"""
+        """把 u 分解为“Monaspace 中有的字 + Monaspace 中有的组合符号”。无法分解时返回 None"""
         nfd = ud.normalize('NFD', chr(u))
         for k in range(len(nfd), 0, -1):
             c = ud.normalize('NFC', nfd[:k])
@@ -977,7 +977,7 @@ def main():
         return None
 
     def compose(bu, marks):
-        # 上に記号が付く i・j は、点のない ı・ȷ を使う
+        # 上方带符号的 i、j 使用无点的 ı、ȷ
         if bu in (0x69, 0x6A) and any(rec_bounds(record(mgs, mcm[m]))[1] >= 0 for m in marks):
             alt = 0x131 if bu == 0x69 else 0x237
             if alt in mcm:
@@ -989,7 +989,7 @@ def main():
         for m in marks:
             mg = mcm[m]
             if top > xh_top + 150 and mg + '.case' in mgo_set:
-                mg = mg + '.case'          # 大文字や記号付きの字の上では高い位置の記号を使う
+                mg = mg + '.case'          # 在大写字母和带符号的字上方使用较高位置的符号
             r = record(mgs, mg)
             mb = rec_bounds(r)
             if mb[1] >= 0:
@@ -1012,7 +1012,7 @@ def main():
     for bu, ms, lg in pinyin_ligs:
         put_composite(lg, bu, ms)
 
-    # 縮める記号の縦の中心：Monaspace の丸数字（なければ ○）の中心に合わせる
+    # 缩小符号的纵向中心：对齐 Monaspace 带圈数字（没有则用 ○）的中心
     for cu in (0x2460, 0x25CB):
         if cu in mcm:
             cb = tr_bounds(rec_bounds(record(mgs, mcm[cu])), (MSCALE, 0, 0, MSCALE, 0, 0))
@@ -1021,10 +1021,10 @@ def main():
     else:
         sym_center = EM_CENTER_Y
     report['symbol_center_y'] = round(sym_center, 1)
-    ib_cap = blue['H'][3]                       # 欧文の大文字の高さ
-    lat_stem = blue['bar'][2] - blue['bar'][0]  # 欧文の縦線の太さ
+    ib_cap = blue['H'][3]                       # 拉丁大写字母的高度
+    lat_stem = blue['bar'][2] - blue['bar'][0]  # 拉丁竖画的粗细
 
-    # ---- cmap を確定する ------------------------------------------------------------
+    # ---- 确定 cmap ------------------------------------------------------------
     for st in base['cmap'].tables:
         if st.format == 14:
             continue
@@ -1034,7 +1034,7 @@ def main():
             st.cmap[u] = mnames[mg]
         st.cmap[MIDDLE_DOT] = mid_name
 
-    # ---- Monaspace の GSUB と GDEF を統合する ----------------------------------------
+    # ---- 合并 Monaspace 的 GSUB 和 GDEF ----------------------------------------
     fake = TTFont()
     fake.setGlyphOrder([mnames[g] for g in mgo])
     mg_gsub = newTable('GSUB')
@@ -1072,7 +1072,7 @@ def main():
                 for li in fr.Feature.LookupListIndex:
                     if li + off not in mlang[(sr.ScriptTag, lr.LangSysTag)]['locl']:
                         mlang[(sr.ScriptTag, lr.LangSysTag)]['locl'].append(li + off)
-    # 空の lookup を指す言語は外す
+    # 去掉指向空 lookup 的语言
     FR = BT.FeatureList.FeatureRecord
     newfeat = {}
     extended = set()
@@ -1106,7 +1106,7 @@ def main():
             for tag, lks in mdefault.items():
                 if lks:
                     add_to_langsys(ls, tag, lks)
-        # Monaspace の言語別の locl（トルコ語など）
+        # Monaspace 按语言的 locl（土耳其语等）
         for (stag, ltag), d in mlang.items():
             if stag != sr.ScriptTag or not d['locl']:
                 continue
@@ -1137,7 +1137,7 @@ def main():
             sr.Script.LangSysRecord.append(lr)
         sr.Script.LangSysRecord.sort(key=lambda r: r.LangSysTag)
         sr.Script.LangSysCount = len(sr.Script.LangSysRecord)
-    # 縦書き用の字形の引き継ぎ（新しい字形 → 土台の縦書き用の字形）
+    # 继承竖排字形（新字形 → 基础字体的竖排字形）
     for tag, mp_ in carry.items():
         if not mp_:
             continue
@@ -1148,7 +1148,7 @@ def main():
         sst.Format = 2
         sst.mapping = {mnames[mg]: v for mg, v in mp_.items()}
         if mcm[CP_DASH] in mp_:
-            for vg in dash_var.values():      # つなぐ字形も縦書きでは土台の縦書き用の字形にする
+            for vg in dash_var.values():      # 连接用字形在竖排时也使用基础字体的竖排字形
                 sst.mapping[vg] = mp_[mcm[CP_DASH]]
         lk.SubTable = [sst]
         lk.SubTableCount = 1
@@ -1184,7 +1184,7 @@ def main():
         c.glyphs = sorted(set(glyphs), key=lambda g: gid_of[g])
         return c
 
-    # 注音符号の後ろの結合記号を、位置合わせ用の土台の字形（複製）に切り替える
+    # 把注音符号后面的组合符号切换为定位用的基础字体字形（副本）
     if mark_copy:
         s1 = ot.SingleSubst()
         s1.mapping = dict(mark_copy)
@@ -1204,7 +1204,7 @@ def main():
         cx_.SubstLookupRecord = [rr]
         add_lookup(new_lookup(6, cx_), 'ccmp')
 
-    # ピンインの Ê̄ Ê̌ ê̄ ê̌ を合成済みの字形にする（Monaspace の ccmp が記号を .case に替えた後でも働くように両方を登録）
+    # 把拼音的 Ê̄ Ê̌ ê̄ ê̌ 换成预合成字形（为了在 Monaspace 的 ccmp 把符号换成 .case 之后也生效，两种都注册）
     if pinyin_ligs:
         import itertools
         lsub = ot.LigatureSubst()
@@ -1224,7 +1224,7 @@ def main():
                 lsub.ligatures.setdefault(mnames[mcm[bu]], []).append(lig_)
         add_lookup(new_lookup(4, lsub), 'ccmp')
 
-    # ---- 中国語の約物（仕様書 4.5） ------------------------------------------------------------
+    # ---- 中文标点 ------------------------------------------------------------
     from fontTools.misc.psCharStrings import T2CharString as _T2
 
     def clone_glyph(src):
@@ -1239,7 +1239,7 @@ def main():
             vorg.VOriginRecords[ng] = vorg.VOriginRecords[src]
         return ng
 
-    # 全角の破折号をまとめた字形の複製（cv98 用。字幅 2000・3000）。元の字形は ⸺ ⸻ として半角に縮める
+    # 合并全角破折号的字形的副本（cv98 用，字宽 2000、3000）。原字形作为 ⸺ ⸻ 缩为半角
     width_override = {}
     dash_full = {}
     for n_, lg in dash_ligs.items():
@@ -1247,7 +1247,7 @@ def main():
         dash_full[n_] = ng
         width_override[ng] = FULL * n_
 
-    # — が2つ以上続くとき、つながる側を延ばした字形にする（ccmp。合字なし版でも働く）
+    # — 连续两个或以上时，换成相接一端延长的字形（ccmp，无连字版同样有效）
     def single(mp):
         s_ = ot.SingleSubst()
         s_.mapping = dict(mp)
@@ -1289,11 +1289,11 @@ def main():
 
     cm_cp = base['cmap'].getBestCmap()
     cv = {}
-    # cv96：引用符
+    # cv96：引号
     cv['cv96'] = [single({cm_cp[u]: cp_base[u] for u in CP_QUOTES})]
     # cv97：省略号
     cv['cv97'] = [single({cm_cp[CP_ELLIPSIS]: cp_base[CP_ELLIPSIS]})]
-    # cv98：破折号。半角の —（つなぐ字形を含む）を土台の全角の — にし、続く2つ・3つを1つの字形にまとめる
+    # cv98：破折号。把半角 —（含连接字形）换成基础字体的全角 —，并把连续 2 个、3 个合并为一个字形
     m98 = {g: cp_base[CP_DASH] for g in [dash_name] + list(dash_var.values())}
     for n_, u in ((2, 0x2E3A), (3, 0x2E3B)):
         if n_ in dash_full and u in cm_cp:
@@ -1309,8 +1309,8 @@ def main():
     cv['cv98'] = [single(m98), add_lookup(new_lookup(4, lsub))]
     for tag, lks in cv.items():
         add_feature_all(tag, lks)
-    # 縦書き：土台には — の縦書き用の字形がなく、アプリが土台の — を回転して表示する。
-    # 半角の —（つなぐ字形を含む）を土台の — に戻し、2つ・3つ続くときは土台と同じく1つの字形にまとめる
+    # 竖排：基础字体没有 — 的竖排字形，由应用旋转基础字体的 — 显示。
+    # 把半角 —（含连接字形）换回基础字体的 —，连续 2 个、3 个时与基础字体一样合并为一个字形
     for fr in FR:
         if fr.FeatureTag in ('vert', 'vrt2'):
             fr.Feature.LookupListIndex = sorted(set(fr.Feature.LookupListIndex) | set(cv['cv98']))
@@ -1319,7 +1319,7 @@ def main():
     report['dash_full'] = {str(k): v for k, v in dash_full.items()}
 
 
-    # GDEF：Monaspace の字形の分類を足す
+    # GDEF：加入 Monaspace 字形的分类
     if 'GDEF' in mono:
         mg_gdef = newTable('GDEF')
         mg_gdef.decompile(mono['GDEF'].compile(mono), fake)
@@ -1336,12 +1336,12 @@ def main():
             bgd.GlyphClassDef.classDefs[ng] = 3
         mac = getattr(mg_gdef.table, 'MarkAttachClassDef', None)
         if mac and mac.classDefs:
-            raise SystemExit('MarkAttachClassDef の統合は未対応')
+            raise SystemExit('尚不支持合并 MarkAttachClassDef')
         mgs_def = getattr(mg_gdef.table, 'MarkGlyphSetsDef', None)
         if mgs_def and mgs_def.Coverage:
-            # 土台には絞り込み集合がないので、番号を変えずにそのまま移す
+            # 基础字体没有标记过滤集合，因此不改编号直接移植
             if getattr(bgd, 'MarkGlyphSetsDef', None) and bgd.MarkGlyphSetsDef.Coverage:
-                raise SystemExit('MarkGlyphSetsDef の統合は未対応')
+                raise SystemExit('尚不支持合并 MarkGlyphSetsDef')
             bgd.MarkGlyphSetsDef = mgs_def
             bgd.Version = max(bgd.Version, 0x00010002)
             if not hasattr(bgd, 'MarkAttachClassDef'):
@@ -1351,7 +1351,7 @@ def main():
             if not hasattr(bgd, 'LigCaretList'):
                 bgd.LigCaretList = None
 
-    # ---- 字幅を 0・500・1000 にそろえる --------------------------------------------
+    # ---- 把字宽统一为 0、500、1000 --------------------------------------------
     cm_now = {}
     for st in base['cmap'].tables:
         if st.format != 14:
@@ -1401,7 +1401,7 @@ def main():
         want = desired(g)
         if isinstance(want, set):
             if len(want) > 1:
-                # 幅の違う文字が1つの字形を共有している：半角側の文字に複製を割り当てる
+                # 不同宽度的字符共用一个字形：为半角一方分配副本
                 half_us = [u for u in rev[g] if eaw(u) not in 'WF']
                 ng = alloc()
                 src = cs_all[g]
@@ -1430,7 +1430,7 @@ def main():
         for gg, ww in want_list:
             w = hm[gg][0]
             if w == 0 and ww == 0 and gg in jmo_vt:
-                # 字母の母音・終声は、初声の升目が 920→1000 に広がった分だけ左へ戻す
+                # 字母的元音、收音，按初声方格从 920 扩到 1000 的量向左移回
                 c = cs_all[gg]
                 c.decompile()
                 priv = td.FDArray[td.FDSelect[gid_of[gg]]].Private
@@ -1443,7 +1443,7 @@ def main():
             if ww == HALF and us_:
                 comps_ = {composition(u) for u in us_}
                 if len(comps_) == 1 and None not in comps_:
-                    # Monaspace にない欧文（ǒ Ǖ Ǹ Ḿ など）は、Noto の字形を縮めずに Monaspace の字形と記号で作る
+                    # Monaspace 没有的拉丁字母（ǒ Ǖ Ǹ Ḿ 等）不缩小 Noto 字形，而是用 Monaspace 的字形和符号制作
                     bu, ms = next(iter(comps_))
                     put_composite(gg, bu, ms)
                     composed.extend(sorted(us_))
@@ -1470,7 +1470,7 @@ def main():
                 hm[gg] = (ww, hm[gg][1] + dx)
                 shifted += 1
                 continue
-            # 縮める：升目に収め、横は中央に置く
+            # 缩小：放进方格，横向居中
             rec = record(bgs, gg)
             b = rec_bounds(rec)
             if b is None:
@@ -1483,39 +1483,39 @@ def main():
             cy = (b[1] + b[3]) / 2
             cat = ud.category(chr(min(us_))) if us_ else 'So'
             if ih < 200:
-                # 線状の字（‥ ⸺ など）：横だけ縮める
+                # 线状的字（‥ ⸺ 等）：只缩横向
                 sy = 1.0
                 t = (sx, 0, 0, sy, ww / 2 - cx * sx, 0)
             elif cat == 'Nl':
-                # ローマ数字：ベースラインに置き、高さは欧文の大文字に近づける（縦長になりすぎない範囲で）
+                # 罗马数字：放在基线上，高度接近拉丁大写字母（以不过分瘦长为限）
                 sy = min(1.0, max(sx, min(sx * NL_STRETCH, ib_cap / b[3])))
                 t = (sx, 0, 0, sy, ww / 2 - cx * sx, 0)
             elif cat in ('Lu', 'Ll', 'Lt', 'Lm'):
-                # 欧文の字（ℏ ℊ など）：Monaspace の欧文と同じ大きさにしてベースラインに置く
+                # 拉丁类字符（ℏ ℊ 等）：调成与 Monaspace 拉丁字母同样大小，放在基线上
                 sx = min(sx, ib_cap / NOTO_CAP)
                 sy = sx
                 t = (sx, 0, 0, sy, ww / 2 - cx * sx, 0)
             elif cat.startswith('L'):
-                # 半角のハングルなど：元の中心を保つ
+                # 半角谚文等：保持原来的中心
                 sy = sx
                 t = (sx, 0, 0, sy, ww / 2 - cx * sx, cy - cy * sy)
             else:
-                # 記号：大きく縮めた字ほど、縦の中心を欧文の記号の中心に寄せる
+                # 符号：缩得越多，纵向中心越靠近拉丁符号的中心
                 sy = sx
                 wgt = min(1.0, (1 - sy) / 0.5)
                 cy_new = EM_CENTER_Y + (sym_center - EM_CENTER_Y) * wgt
                 t = (sx, 0, 0, sy, ww / 2 - cx * sx, cy_new - EM_CENTER_Y * sy)
-            # 縮めて細くなった線を、元の太さに近づける（字の中の空きがつぶれない範囲で）
+            # 把因缩小而变细的笔画加粗到接近原来的粗细（以字内空白不被填满为限）
             p = pathops.Path()
             rec.replay(TransformPen(p.getPen(), t))
             p.simplify(fix_winding=True)
             s_eff = math.sqrt(sx * sy) if ih >= 200 else 1.0
             stem0 = getattr(td.FDArray[fdi].Private, 'StdVW', 0) or 0
             if stem0 < 55:
-                stem0 = 91 if bold else 69     # Generic などの FD は Dingbats の値で代える
+                stem0 = 91 if bold else 69     # Generic 等 FD 用 Dingbats 的值代替
             d = min(stem0, lat_stem) * (1 - s_eff) / 2 * EMBOLDEN_K if s_eff < 0.98 else 0
             if cat == 'Nl':
-                d *= 0.6      # ローマ数字は線の間が狭いので控えめにする
+                d *= 0.6      # 罗马数字笔画间距窄，因此加粗得少一些
             n0 = len(list(p.contours))
             used_d = 0
             while d >= 2:
@@ -1543,7 +1543,7 @@ def main():
     report['width_cloned'] = cloned
     log('widths: shifted', shifted, 'scaled', scaled, 'cloned', cloned)
 
-    # ---- 東南アジアの文字（仕様書 4.3・5.2・6.2） ------------------------------------------
+    # ---- 东南亚文字 ------------------------------------------
     def cs_bounds(name):
         bp = BoundsPen(None)
         c = cs_all[name]
@@ -1557,7 +1557,7 @@ def main():
         dotted=base['cmap'].getBestCmap()[0x25CC], cs_bounds=cs_bounds), report)
     log('sea ported', {k: v['glyphs'] for k, v in report['sea'].items()})
 
-    # ---- 通貨記号 ------------------------------------------------------------------
+    # ---- 货币符号 ------------------------------------------------------------------
     def port_extra(path, u, mode):
         f = TTFont(path.format(w=a.weight))
         gname = f.getBestCmap()[u]
@@ -1598,7 +1598,7 @@ def main():
         added_cur.append(0x09F3)
     report['currency_added'] = ['U+%04X' % u for u in added_cur]
 
-    # ---- U+3000 の可視化 ------------------------------------------------------------
+    # ---- U+3000 可见化 ------------------------------------------------------------
     if not a.hs:
         f = TTFont(PATHS['udev'])
         gname = f.getBestCmap()[0x3000]
@@ -1607,7 +1607,7 @@ def main():
         p = simplify(rec)
         s_ = FULL / upm
         if bold:
-            # Bold 用は線を太らせる（Noto の Regular と Bold の縦画の差の半分ほど）
+            # Bold 用的加粗线条（约为 Noto Regular 与 Bold 竖画差的一半）
             thick = 14 / s_
             outline = pathops.Path()
             p.draw(outline.getPen())
@@ -1623,7 +1623,7 @@ def main():
     else:
         report['u3000'] = 'blank'
 
-    # ---- 移植した字の FD のヒント情報 ---------------------------------------------------
+    # ---- 移植字符 FD 的提示信息 ---------------------------------------------------
     def ib(v):
         return int(round(v))
     xh, xo = ib(blue['x'][3]), ib(blue['o'][3])
@@ -1643,7 +1643,7 @@ def main():
         del pv.OtherBlues
     report['blue'] = dict(BlueValues=pv.BlueValues, StdVW=pv.StdVW, StdHW=pv.StdHW)
 
-    # ---- メタデータ -------------------------------------------------------------------
+    # ---- 元数据 -------------------------------------------------------------------
     base.setGlyphOrder(order)
     td.charset = list(order)
     os2 = base['OS/2']
@@ -1662,10 +1662,10 @@ def main():
     base['post'].formatType = 3.0
     os2.recalcUnicodeRanges(base)
     rng = os2.getUnicodeRanges()
-    rng.discard(16)          # ベンガル文字（৳ の1字だけ）は立てない
-    rng |= {24, 25, 74, 80}  # タイ・ラオス・ミャンマー・クメール（仕様書 7.3）
+    rng.discard(16)          # 孟加拉文（只有 ৳ 一个字）不置位
+    rng |= {24, 25, 74, 80}  # 泰文、老挝文、缅甸文、高棉文
     os2.setUnicodeRanges(rng)
-    os2.ulCodePageRange1 |= 1 << 16   # タイ語（874）
+    os2.ulCodePageRange1 |= 1 << 16   # 泰文（874）
 
     copyrights = [
         'Copyright 2026 %s %s' % (AUTHOR, REPO_URL),
@@ -1705,7 +1705,7 @@ def main():
         name.setName(sv, nid, 3, 1, 0x409)
         if nid in (1, 2, 3, 4, 5, 6):
             name.setName(sv, nid, 1, 0, 0)
-    name.setName(nm['zh'], 1, 3, 1, 0x0804)        # 簡体字中国語のファミリー名
+    name.setName(nm['zh'], 1, 3, 1, 0x0804)        # 简体中文字族名
     name.setName(nm['zh_full'], 4, 3, 1, 0x0804)
     base['name'] = name
 
@@ -1721,7 +1721,7 @@ def main():
         if hasattr(td, attr):
             delattr(td, attr)
 
-    # ---- 書き出し ------------------------------------------------------------------------
+    # ---- 写出 ------------------------------------------------------------------------
     os.makedirs(a.out, exist_ok=True)
     tmp = os.path.join(a.out, nm['ps'] + '.tmp.otf')
     out = os.path.join(a.out, nm['ps'] + '.otf')
@@ -1745,7 +1745,7 @@ def main():
     if not a.no_hint:
         lst = os.path.join(a.out, nm['ps'] + '.hint.txt')
         with open(lst, 'w') as fh:
-            fh.write(','.join(hint_list))   # otfautohint はカンマ区切りで読む
+            fh.write(','.join(hint_list))   # otfautohint 读取逗号分隔的列表
         from afdko.otfautohint.__main__ import main as autohint
         rc = autohint(['--glyphs-file', lst, '--decimal', '-p', '1', tmp])
         os.remove(lst)
