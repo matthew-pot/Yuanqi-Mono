@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""源气等宽・源灯等宽 品質検証（仕様書 8 節。Genspace 2.000 の 18 項目を読み替え、6 項目を追加）
+"""源气等宽 · 源灯等宽 质量检查（沿用 Genspace 2.000 的 18 项并作相应调整，另增 6 项）
 
-使い方: fpython verify.py FONT.otf [...]
-各フォントについて検証し、結果を FONT.verify.json と標準出力に書く。1つでも不合格なら終了コード 1。
+用法：fpython verify.py FONT.otf [...]
+检查每个字体，把结果写入 FONT.verify.json 和标准输出。只要有一项不合格，退出码即为 1。
 """
 import io
 import json
@@ -23,7 +23,7 @@ from fontTools.pens.transformPen import TransformPen  # noqa: E402
 from fontTools.ttLib import TTFont  # noqa: E402
 from fontTools.varLib import instancer  # noqa: E402
 
-# 移植元のフォントは、リポジトリの sources/ か、その1つ上の sources/ に置く。SOURCES_DIR でも指定できる
+# 来源字体放在仓库的 sources/ 或其上一级的 sources/ 中，也可用 SOURCES_DIR 指定
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = HERE if os.path.isdir(os.path.join(HERE, 'sources', 'noto-cjk-sc')) else os.path.dirname(HERE)
 SRC = os.environ.get('SOURCES_DIR') or os.path.join(ROOT, 'sources')
@@ -147,7 +147,7 @@ def verify(path):
     sea_fd_ids = {i for i, n_ in enumerate(fd_names) if n_ in ('Thai', 'Lao', 'Khmer', 'Myanmar')}
     sea_fd = {g for g in order if td.FDSelect[gidmap[g]] in sea_fd_ids}
 
-    # 1 構造チェック
+    # 1 结构检查
     try:
         r = ots.sanitize(path, os.devnull, capture_output=True)
         ok = r.returncode == 0
@@ -156,11 +156,11 @@ def verify(path):
         ok, msg = False, repr(e)
     res['01_structure_OTS'] = {'pass': ok, 'detail': msg or 'OK'}
 
-    # 2 グリフ数
+    # 2 字形数
     n = len(order)
-    res['02_glyph_count'] = {'pass': n <= 65535, 'detail': '%d（余り %d）' % (n, 65535 - n)}
+    res['02_glyph_count'] = {'pass': n <= 65535, 'detail': '%d（余量 %d）' % (n, 65535 - n)}
 
-    # 3 土台の字の同一性：Monaspace 由来でも、幅を直した字でもない字
+    # 3 基础字体字符的一致性：既非来自 Monaspace、也未调整字宽的字符
     same = diff = 0
     bad = []
     for u, bg in bcmap.items():
@@ -170,14 +170,14 @@ def verify(path):
         if u == 0x3000:
             continue
         if hm[g][0] != bhm[bg][0]:
-            continue   # 字幅を直した字（ハングル・拡張注音など。11 で別に確認）
+            continue   # 调整过字宽的字符（谚文、扩展注音等，第 11 项另行确认）
         if (rec(gs, g) == rec(bgs, bg) and vm[g][0] == bvm[bg][0]
                 and f['VORG'].VOriginRecords.get(g, 880) == base['VORG'].VOriginRecords.get(bg, 880)):
             same += 1
         else:
             diff += 1
             bad.append('U+%04X' % u)
-    # 字幅を直した字は、輪郭が横にずれただけであることを確かめる
+    # 确认调整过字宽的字符只是轮廓横向平移
     shifted_ok = shifted_bad = 0
     for u, bg in bcmap.items():
         g = cmap.get(u)
@@ -194,10 +194,10 @@ def verify(path):
         else:
             shifted_bad += 1
     res['03_base_identity'] = {'pass': diff == 0 and shifted_bad == 0,
-                               'detail': '一致 %d字、不一致 %d字 %s／字幅だけ直した字 %d字（輪郭のずれ違反 %d）' % (
+                               'detail': '一致 %d 字，不一致 %d 字 %s／只调整字宽的字 %d 字（轮廓平移违例 %d）' % (
                                    same, diff, bad[:10], shifted_ok, shifted_bad)}
 
-    # 4 地域別字形
+    # 4 地区字形
     t = base['GSUB'].table
     locl_inputs = set()
     for fr in t.FeatureList.FeatureRecord:
@@ -216,7 +216,7 @@ def verify(path):
     loc_bad = []
     hfont = hb.Font(hb.Face(blob))
     bfont = hb.Font(hb.Face(bblob))
-    # 台湾の指定（zh-TW・zh-Hant）は、土台の香港の字形になる（仕様書 4.2）
+    # 台湾的标签（zh-TW、zh-Hant）使用基础字体的香港字形
     langs = ((None, None), ('zh-Hans', 'zh-Hans'), ('ja', 'ja'), ('ko', 'ko'), ('zh-HK', 'zh-HK'),
              ('zh-TW', 'zh-HK'), ('zh-Hant', 'zh-HK'))
     for lang, ref in langs:
@@ -227,23 +227,23 @@ def verify(path):
             gb = border[b[0][0]]
             if not same_outline(gs, ga, bgs, gb, hm[ga][1] - bhm[gb][1]):
                 loc_bad.append('%s U+%04X' % (lang, u))
-    res['04_locl'] = {'pass': not loc_bad, 'detail': '%d字 × %d通り（指定なし・簡体字・日本・韓国・香港・台湾→香港 2種）、不一致 %d %s' % (
+    res['04_locl'] = {'pass': not loc_bad, 'detail': '%d 字 × %d 种（无标签、简体、日本、韩国、香港、台湾→香港 2 种），不一致 %d %s' % (
         len(chars), len(langs), len(loc_bad), loc_bad[:10])}
 
-    # 5 移植した字の字形（面積の差）
+    # 5 移植字符的字形（面积差）
     worst = 0
     worst_u = None
     cnt = 0
     for u, mg in mcmap.items():
         g = cmap.get(u)
         if g is None or g not in latin_fd or u == 0xB7:
-            continue   # · は土台の点を移した字形（仕様書 4.5。24 で確認）
+            continue   # · 是移动基础字体圆点得到的字形（第 24 项确认）
         if 0x2500 <= u <= 0x259F or 0xE0A0 <= u <= 0xE0D7 or 0x1FB00 <= u <= 0x1FBEF:
-            continue   # 縦に伸縮した字は 12 で確認
+            continue   # 纵向伸缩的字符在第 12 项确认
         am = area_of(mgs, mg, True) * MSCALE * MSCALE
         fs = report.get('fit_scale', {}).get('U+%04X' % u)
         if fs:
-            am *= fs[0] * fs[1]    # 升に収めるために縮めた字は、その倍率を見込む
+            am *= fs[0] * fs[1]    # 为放进方格而缩小的字符，计入其倍率
         ag = area_of(gs, g)
         if am < 1:
             continue
@@ -252,9 +252,9 @@ def verify(path):
         if d > worst:
             worst, worst_u = d, u
     res['05_ported_shapes'] = {'pass': worst <= 0.015,
-                               'detail': '%d字、最大の差 %.2f%%（U+%04X）' % (cnt, worst * 100, worst_u or 0)}
+                               'detail': '%d 字，最大差 %.2f%%（U+%04X）' % (cnt, worst * 100, worst_u or 0)}
 
-    # 6 字幅
+    # 6 字宽
     wc = Counter(w for w, _ in hm.values())
     mism = []
     for u, g in cmap.items():
@@ -263,9 +263,9 @@ def verify(path):
         if ud.category(chr(u)) in ('Mn', 'Me') and w == 0:
             continue
         if is_hangul_jamo(u) and w == 1000:
-            continue   # 仕様書 4.1：ハングル字母は 1000
+            continue   # 谚文字母为 1000
         if g in sea_fd or u in (0x200B, 0x200C, 0x200D, 0x25CC) and g not in latin_fd and w in (0, 500):
-            continue   # 東南アジアの文字は升目の規則（5.2）で決まる。21〜23 で確認
+            continue   # 东南亚文字按方格规则决定，第 21–23 项确认
         want = 1000 if e in 'WF' else 500
         if w != want:
             mism.append('U+%04X(%s,%d)' % (u, e, w))
@@ -273,15 +273,15 @@ def verify(path):
     odd = {w: c for w, c in wc.items() if w not in (0, 500, 1000, 1500)}
     for g, (w, _) in hm.items():
         if w in (2000, 3000) and g in cv98_full:
-            odd.pop(w, None)     # cv98 で使う全角の破折号をまとめた字形
+            odd.pop(w, None)     # cv98 使用的、合并全角破折号的字形
     res['06_widths'] = {'pass': not mism and not odd,
-                        'detail': '字幅の分布 %s、規則違反 %d %s' % (dict(wc), len(mism), mism[:15])}
+                        'detail': '字宽分布 %s，规则违例 %d %s' % (dict(wc), len(mism), mism[:15])}
 
-    # 7 曖昧幅
+    # 7 宽度不确定
     amb = [u for u in cmap if ud.east_asian_width(chr(u)) == 'A']
     amb_bad = [u for u in amb if hm[cmap[u]][0] not in (500, 0)]
     res['07_ambiguous'] = {'pass': not amb_bad,
-                           'detail': '曖昧幅 %d字、半角でないもの %d %s' % (len(amb), len(amb_bad), ['U+%04X' % u for u in amb_bad[:10]])}
+                           'detail': '宽度不确定 %d 字，非半角 %d %s' % (len(amb), len(amb_bad), ['U+%04X' % u for u in amb_bad[:10]])}
 
     # 8 IVS
     def uvs(font):
@@ -291,33 +291,33 @@ def verify(path):
         return None
     nu, bu = uvs(f), uvs(base)
     if nu is None:
-        res['08_ivs'] = {'pass': False, 'detail': '対応表がない'}
+        res['08_ivs'] = {'pass': False, 'detail': '没有对应表'}
     else:
-        # 組の集合が同じで、各組の字形が土台と同じ輪郭・字幅であること（重複統合で名前は変わりうる）
+        # 组合集合相同，且每组的字形与基础字体轮廓、字宽相同（合并重复后名称可能改变）
         keys_ok = set(nu) == set(bu)
         shape_bad = [k for k, v in nu.items()
                      if (v is None) != (bu[k] is None)
                      or (v is not None and (rec(gs, v) != rec(bgs, bu[k]) or hm[v][0] != bhm[bu[k]][0]))] if keys_ok else []
         ok = keys_ok and not shape_bad
-        res['08_ivs'] = {'pass': ok, 'detail': '%d組（土台 %d）、字形の不一致 %d' % (len(nu), len(bu), len(shape_bad))}
+        res['08_ivs'] = {'pass': ok, 'detail': '%d 组（基础字体 %d），字形不一致 %d' % (len(nu), len(bu), len(shape_bad))}
 
-    # 9 Texture Healing と合字
+    # 9 Texture Healing 与连字
     def gnames(text, feats=None):
         return [order[x[0]] for x in shape(blob, text, 'en', feats)]
     heal_test = gnames('mill imim Willi')
     plain = [cmap[ord(c)] for c in 'mill imim Willi']
     healed = heal_test != plain
-    # Texture Healing が入っていない字（r や n）は変わらないこと
+    # 没有 Texture Healing 的字母（r、n）不变
     others = 'rnrnr nnn rrr unununu horn'
     non_heal = gnames(others) == [cmap[ord(c)] for c in others]
     lig_test = gnames('a != b -> c')
     lig_plain = [cmap[ord(c)] for c in 'a != b -> c']
     has_lig = lig_test != lig_plain
     ok = healed and non_heal and (has_lig == (not nl))
-    res['09_healing_ligatures'] = {'pass': ok, 'detail': 'Healing %s、対象外の字は不変 %s、合字 %s（%s 版）' % (
-        healed, non_heal, has_lig, 'NL' if nl else '合字あり')}
+    res['09_healing_ligatures'] = {'pass': ok, 'detail': 'Healing %s，不适用的字母不变 %s，连字 %s（%s 版）' % (
+        healed, non_heal, has_lig, 'NL' if nl else '有连字')}
 
-    # 10 ベトナム語：分解形と合成済みの形が同じ位置に来る
+    # 10 越南文：分解形与预组合形位置相同
     def ink(text):
         out = []
         x = 0
@@ -350,7 +350,7 @@ def verify(path):
         tot = max(abs(a.area), 1)
         if abs(diff_p.area) / tot > 0.02:
             vi_bad.append('%s(%.0f%%)' % (ch, abs(diff_p.area) / tot * 100))
-    # 記号が重ならないこと（分解形で、記号どうしの外接矩形が重ならない）
+    # 符号不重叠（分解形中，各符号的外接矩形不重叠）
     overlap = []
     for ch in vi_words:
         nfd = ud.normalize('NFD', ch)
@@ -361,9 +361,9 @@ def verify(path):
                 if A[0] < B[2] - 5 and B[0] < A[2] - 5 and A[1] < B[3] - 5 and B[1] < A[3] - 5:
                     overlap.append(ch)
     res['10_vietnamese'] = {'pass': not vi_bad and not overlap,
-                            'detail': '%d字、位置の不一致 %s、記号の重なり %s' % (len(vi_words), vi_bad[:10], sorted(set(overlap))[:10])}
+                            'detail': '%d 字，位置不一致 %s，符号重叠 %s' % (len(vi_words), vi_bad[:10], sorted(set(overlap))[:10])}
 
-    # 11 縦書き
+    # 11 竖排
     vt = shape(blob, '「あ」…ー', 'ja', direction='ttb')
     bt = shape(bblob, '「あ」…ー', 'ja', direction='ttb')
     names_v = [order[x[0]] for x in vt]
@@ -371,9 +371,9 @@ def verify(path):
     adv_ok = all(x[2] == -1000 for x in vt)
     same_v = all(same_outline(gs, a_, bgs, b_, 0) for a_, b_ in zip(names_v, names_b)) and len(names_v) == len(names_b)
     res['11_vertical'] = {'pass': adv_ok and same_v,
-                          'detail': '縦書きの字形 %s（土台と同じ %s）、字送り %s' % (names_v, same_v, [x[2] for x in vt])}
+                          'detail': '竖排字形 %s（与基础字体相同 %s），步进 %s' % (names_v, same_v, [x[2] for x in vt])}
 
-    # 12 ターミナル：罫線とブロック要素
+    # 12 终端：制表符与方块元素
     tb = []
     for u in list(range(0x2500, 0x25A0)) + list(range(0xE0B0, 0xE0B4)):
         g = cmap.get(u)
@@ -388,16 +388,16 @@ def verify(path):
     hbad = [('U+%04X' % u, b) for u, b in tb if u in (0x2500, 0x253C, 0x2550, 0x2588)
             and not (-5 <= b[0] <= 0 and 500 <= b[2] <= 505)]
     res['12_terminal'] = {'pass': not vbad and not hbad,
-                          'detail': '罫線 %d字、縦の範囲の違反 %s、左右の端の違反 %s。Nerd Fonts は収録しない（代替フォント）' % (
+                          'detail': '制表符 %d 字，纵向范围违例 %s，左右边缘违例 %s。不收录 Nerd Fonts（由后备字体显示）' % (
                               len(tb), vbad[:5], hbad[:5])}
 
-    # 13 全角空白
+    # 13 全角空格
     g3 = cmap.get(0x3000)
     b3 = bounds(gs, g3)
     ok = (b3 is not None) == (not hs) and hm[g3][0] == 1000
-    res['13_ideographic_space'] = {'pass': ok, 'detail': '%s版、字形の外接矩形 %s' % ('可視化なし' if hs else '可視化あり', b3)}
+    res['13_ideographic_space'] = {'pass': ok, 'detail': '%s版，字形外接矩形 %s' % ('不可见' if hs else '可见', b3)}
 
-    # 14 名前と等幅の印
+    # 14 名称与等宽标志
     nmt = f['name']
     os2 = f['OS/2']
     exp_bold = weight == 'Bold'
@@ -429,10 +429,10 @@ def verify(path):
         'codePage_thai': bool(os2.ulCodePageRange1 & (1 << 16)) and bool(os2.ulCodePageRange1 & (1 << 18)),
     }
     res['14_names_flags'] = {'pass': all(checks.values()),
-                             'detail': '名前 %s／%s／%s／%s、不合格 %s' % (
+                             'detail': '名称 %s／%s／%s／%s，不合格 %s' % (
                                  nmt.getDebugName(1), nmt.getDebugName(2), nmt.getDebugName(4), nmt.getDebugName(6),
                                  [k for k, v in checks.items() if not v])}
-    # 15 結合記号：合成済みの字がない組み合わせでも、記号が前の字の升の上に来る
+    # 15 组合符号：即使没有预组合字符的组合，符号也落在前一个字的方格上方
     def placed(fontblob, text, lang=None):
         out = []
         x = 0
@@ -458,7 +458,7 @@ def verify(path):
             c = x + (b[0] + b[2]) / 2
             if not (60 <= c <= 440):
                 mark_bad.append('%s+U+%04X(%d)' % (basech, u, c))
-    # 注音符号の声調記号は、土台と同じ字形・同じ位置
+    # 注音符号的声调符号与基础字体字形、位置相同
     bopo_bad = []
     for txt in ('ㄚ̀', 'ㄚ́', 'ㄚ̌', 'ㄨ̇', 'ㄓ́', 'ㄚ̇́'):
         r1, r2 = placed(blob, txt), placed(bblob, txt)
@@ -467,10 +467,10 @@ def verify(path):
                 or not same_outline(gs, order[a[0]], bgs, border[b_[0]], 0) for a, b_ in zip(r1, r2)):
             bopo_bad.append(txt)
     res['15_combining_marks'] = {'pass': not mark_bad and not bopo_bad and mark_n > 0,
-                                 'detail': '%d組、升から外れる記号 %s／注音符号の声調記号の不一致 %s' % (
+                                 'detail': '%d 组，超出方格的符号 %s／注音声调符号不一致 %s' % (
                                      mark_n, mark_bad[:10], bopo_bad)}
 
-    # 16 升からのはみ出し：文字に割り当てた移植字は、升の左右 10 単位以内に収まる
+    # 16 超出方格：分配给字符的移植字形，在方格左右 10 单位以内
     over = []
     for u, g in cmap.items():
         if g not in latin_fd or hm[g][0] == 0:
@@ -480,9 +480,9 @@ def verify(path):
         b = bounds(gs, g)
         if b and (b[0] < -10.5 or b[2] > hm[g][0] + 10.5):
             over.append('U+%04X(%d..%d)' % (u, b[0], b[2]))
-    res['16_overhang'] = {'pass': not over, 'detail': 'はみ出す字 %d %s' % (len(over), over[:10])}
+    res['16_overhang'] = {'pass': not over, 'detail': '超出的字 %d %s' % (len(over), over[:10])}
 
-    # 17 ピンイン：Monaspace の字形で作った字と、記号を重ねる字の合成
+    # 17 拼音：用 Monaspace 字形构成的字符，与叠加符号的字符的合成
     py_bad = []
     for ch in 'ǎǐǒǔǖǘǚǜǍǏǑǓǕǗǙǛǸǹḾḿ':
         g = cmap.get(ord(ch))
@@ -492,26 +492,26 @@ def verify(path):
         r = placed(blob, seq)
         if len(r) != 1 or order[r[0][0]] not in latin_fd:
             py_bad.append(seq)
-    # 点のない i で作っていること（ǐ の輪郭の数は ı + 記号）
+    # 用无点的 i 构成（ǐ 的轮廓数为 ı + 符号）
     if cmap.get(0x1D0) and cmap.get(0x131):
         n_i = len([1 for op, _ in rec(gs, cmap[0x1D0]) if op == 'closePath'])
         n_dotless = len([1 for op, _ in rec(gs, cmap[0x131]) if op == 'closePath'])
         if n_i != n_dotless + 1:
-            py_bad.append('ǐ の点')
+            py_bad.append('ǐ 的点')
     res['17_pinyin'] = {'pass': not py_bad, 'detail': '不合格 %s' % py_bad}
 
-    # 18 私用領域：Monaspace の内部用の字形（U+E120〜E13F）を入れない
+    # 18 私用区：不收录 Monaspace 内部用的字形（U+E120–E13F）
     pua = [u for u in cmap if 0xE120 <= u <= 0xE13F]
-    res['18_no_internal_pua'] = {'pass': not pua, 'detail': '残っている字 %s' % ['U+%04X' % u for u in pua]}
+    res['18_no_internal_pua'] = {'pass': not pua, 'detail': '残留的字 %s' % ['U+%04X' % u for u in pua]}
 
-    # 19〜23 東南アジアの文字
+    # 19–23 东南亚文字
     res.update(verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd))
 
-    # 24 中国語の約物
+    # 24 中文标点
     res['24_chinese_punctuation'] = verify_cp(f, report, blob, bblob, cmap, hm, gs, bgs, order, border, bhm)
     res['25_weight_consistency'] = verify_weights(path, report, cmap, hm)
 
-    # 参考：ヒンティング
+    # 参考：提示（hinting）
     hinted = 0
     for g in latin_fd:
         c = td.CharStrings[g]
@@ -524,7 +524,7 @@ def verify(path):
         c.decompile()
         if any(isinstance(x, str) and 'stem' in x for x in c.program):
             sea_hinted += 1
-    res['info_hinting'] = {'pass': True, 'detail': '移植した欧文の FD %d字のうちヒントあり %d字／東南アジアの FD %d字のうちヒントあり %d字' % (
+    res['info_hinting'] = {'pass': True, 'detail': '移植的拉丁 FD %d 字中有提示 %d 字／东南亚 FD %d 字中有提示 %d 字' % (
         len(latin_fd), hinted, len(sea_fd), sea_hinted)}
     res['info_build'] = {'pass': True, 'detail': report}
     return res
@@ -540,7 +540,7 @@ def hb_font(path):
 
 
 def shape_full(path, text, features=None, lang=None, direction=None):
-    """(gid, cluster, x_advance, y_advance, x_offset, y_offset)。cluster は text の何文字目か"""
+    """(gid, cluster, x_advance, y_advance, x_offset, y_offset)。cluster 是 text 中的第几个字符"""
     buf = hb.Buffer()
     buf.add_codepoints([ord(c) for c in text])
     buf.guess_segment_properties()
@@ -566,7 +566,7 @@ def verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd):
     if not srep:
         for k in ('19_sea_shaping', '20_sea_cluster_widths', '21_sea_vertical_extent', '22_dotted_circle',
                   '23_invisible_chars'):
-            res[k] = {'pass': False, 'detail': 'build.json に東南アジアの文字の記録がない'}
+            res[k] = {'pass': False, 'detail': 'build.json 中没有东南亚文字的记录'}
         return res
     bcache = {}
 
@@ -580,7 +580,7 @@ def verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd):
     n_words = {}
     n_pos = 0
     n_pen = [0]
-    n_att = [0, 0]   # 隣の字に寄せる字形：隣の字との位置関係を確かめた数、文脈が決まらず確かめなかった数
+    n_att = [0, 0]   # 靠向相邻字的字形：已确认与相邻字位置关系的数量、上下文不确定而未确认的数量
     ext = {}
     dotted_bad = []
     n_dotted = 0
@@ -597,7 +597,7 @@ def verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd):
         scm = sf.getBestCmap()
         s_hidden = {scm.get(u) for u in (0x20,) + ZW} - {None}
         o_hidden = {cmap.get(u) for u in (0x20,) + ZW} - {None}
-        # 移植元の結合記号のアンカー（字形ごと）
+        # 原字体组合符号的锚点（按字形）
         s_anchor = {}
         for lk in sf['GPOS'].table.LookupList.Lookup:
             for st in lk.SubTable:
@@ -618,7 +618,7 @@ def verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd):
             nonlocal n_pos
             s_ = shape_full(spath, text)
             o_ = shape_full(path, text)
-            # 見えない文字（描画エンジンが隠す字）は並びの比較から外す。その前後の字は「隣の字」を持たない
+            # 不可见字符（渲染引擎隐藏的字）不参与序列比较，其前后的字没有“相邻字”
             brk_b, brk_a, h_ = [], [], False
             for x in s_:
                 if sorder[x[0]] in s_hidden:
@@ -644,10 +644,10 @@ def verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd):
                     x += xa
                 return out
             so, oo = origins(s_), origins(o_f)
-            # 升目を取る字形。移植元で送り幅があっても、字幅 0 にした空きの字形（sp*）は数えない
+            # 占方格的字形。即使原字体中有步进，字宽设为 0 的空白字形（sp*）也不计入
             spacing = [shm[sorder[x[0]]][0] > 0 and hm[smap[sorder[x[0]]][0]][0] > 0 for x in s_]
-            # 輪郭も字幅もなく結合記号でもない字形（目印や空き）は、文脈の中で読み飛ばされない。
-            # 前の字に寄せる字形の直前に1つある場合だけ、補正が働く
+            # 既无轮廓也无字宽、又不是组合符号的字形（标记或空白）在上下文中不会被跳过。
+            # 只有紧挨在靠向前一字的字形前面有一个时，修正才生效
             zf = [not spacing[j_] and gb(sgs, sorder[x_[0]]) is None and scls.get(sorder[x_[0]]) != 3
                   for j_, x_ in enumerate(s_)]
 
@@ -675,8 +675,8 @@ def verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd):
                 sname = sorder[x[0]]
                 tM = smap[sname][1:]
                 if spacing[i]:
-                    # 親の字に寄せる字形：移植元と同じく、送りの箱が隣の字の箱に接していること。
-                    # 親の字（寄せない字形）までの間に挟まる字形が多すぎるときは、補正が近似なので確かめない
+                    # 靠向所属字的字形：与原字体一样，步进框与相邻字的框相接。
+                    # 到所属字（不靠拢的字形）之间夹的字形过多时，修正为近似值，不作确认
                     kind = att.get(sname)
                     nb = None
                     exact = False
@@ -717,16 +717,16 @@ def verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd):
                     continue
                 b_ = gb(sgs, sname)
                 if b_ is None:
-                    continue   # 輪郭のない字形（ミャンマー文字の dummymark など）
+                    continue   # 无轮廓的字形（缅甸文的 dummymark 等）
                 n_pos += 1
                 if (x[4], x[5]) == (0, 0) and (o_f[i][4], o_f[i][5]) == (0, 0):
                     n_pen[0] += 1
-                    continue   # 位置合わせのない結合記号：どちらも送り位置のまま（升目に合わせて字形を動かしてある）
+                    continue   # 无定位的组合符号：两者都在步进位置（字形已按方格移动）
                 cands = [j for j in range(len(s_)) if spacing[j] and s_[j][1] == x[1]]
                 prev = [j for j in range(i) if spacing[j]]
                 if prev:
                     cands.append(prev[-1])
-                # 結合記号どうしの位置合わせ（mkmk）：同じクラスタの前の結合記号に対する位置も候補にする
+                # 组合符号之间的定位（mkmk）：同一簇中相对前一个组合符号的位置也作为候选
                 cands += [j for j in range(i) if not spacing[j] and s_[j][1] == x[1]
                           and gb(sgs, sorder[s_[j][0]]) is not None]
                 pts = [((b_[0] + b_[2]) / 2, (b_[1] + b_[3]) / 2)] + sorted(s_anchor.get(sname, ()))
@@ -750,7 +750,7 @@ def verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd):
         for kind, lst in (('common', common), ('generated', gen)):
             for w in lst:
                 o_ = compare(w, key)
-                # 20 クラスタの幅
+                # 20 簇的宽度
                 cl = {}
                 for g_, c_, xa, ya, xo, yo in o_:
                     cl[c_] = cl.get(c_, 0) + xa
@@ -760,7 +760,7 @@ def verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd):
                     want = 500 * sum(1 for ch in w if ud.category(ch) not in ('Mn', 'Me', 'Cf'))
                     if sum(cl.values()) != want:
                         width_bad.append('%s「%s」%d≠%d' % (key, w, sum(cl.values()), want))
-                # 21 上下の範囲
+                # 21 上下范围
                 x = 0
                 top, bot = -10 ** 9, 10 ** 9
                 for g_, c_, xa, ya, xo, yo in o_:
@@ -779,7 +779,7 @@ def verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd):
                     ext_bad.append('%s「%s」(%d..%d)' % (key, w, bot, top))
         ext[key] = dict(top=round(hi_a), bottom_common=round(lo_c), bottom_all=round(lo_a))
 
-        # 22 点線の丸：基底のない結合記号を ◌ の上に置く
+        # 22 虚线圆：把无基字的组合符号放在 ◌ 上
         marks = sorted(u for u in cmap if ud.category(chr(u)) == 'Mn'
                        and any(u in rng for rng in SEA_RANGES[key]))
         for u in marks:
@@ -791,22 +791,22 @@ def verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd):
 
     res['19_sea_shaping'] = {
         'pass': not seq_bad and not pos_bad and min(n_words.values()) >= 200,
-        'detail': '語の数 %s、結合記号の位置 %d 個（うち位置合わせなし %d）、隣の字に寄せる字形 %d 個（ほかに文脈が決まらないもの %d）、'
-                  '並びの不一致 %d %s、位置の不一致 %d %s' % (
+        'detail': '词数 %s，组合符号位置 %d 个（其中无定位 %d），靠向相邻字的字形 %d 个（另有上下文不确定的 %d），'
+                  '序列不一致 %d %s，位置不一致 %d %s' % (
             n_words, n_pos, n_pen[0], n_att[0], n_att[1], len(seq_bad), seq_bad[:8], len(pos_bad), pos_bad[:8])}
     res['20_sea_cluster_widths'] = {'pass': not width_bad,
-                                    'detail': '違反 %d %s' % (len(width_bad), width_bad[:8])}
+                                    'detail': '违例 %d %s' % (len(width_bad), width_bad[:8])}
     res['21_sea_vertical_extent'] = {'pass': not ext_bad,
-                                     'detail': '実測 %s、違反 %d %s' % (ext, len(ext_bad), ext_bad[:8])}
+                                     'detail': '实测 %s，违例 %d %s' % (ext, len(ext_bad), ext_bad[:8])}
     res['22_dotted_circle'] = {'pass': not dotted_bad and n_dotted > 0,
-                               'detail': '結合記号 %d 字、不合格 %s' % (n_dotted, dotted_bad[:10])}
-    # 23 見えない文字
+                               'detail': '组合符号 %d 字，不合格 %s' % (n_dotted, dotted_bad[:10])}
+    # 23 不可见字符
     zw_bad = []
     for u in ZW:
         g = cmap.get(u)
         if g is None or hm[g][0] != 0 or gb(gs, g) is not None:
             zw_bad.append('U+%04X' % u)
-    # 前後の置き換えを妨げない：見えない文字を挟んでも、両側の字形の並びが変わらない
+    # 不妨碍前后的替换：夹入不可见字符后，两侧字形的序列不变
     for w in ('สวัสดี', 'ສະບາຍດີ', 'ខ្ញុំ', 'ကျွန်တော်', '->', 'fi'):
         for z in ZW[:1]:
             a_ = [order[x[0]] for x in shape_full(path, w + chr(z) + w) if (w + chr(z) + w)[x[1]] != chr(z)]
@@ -817,7 +817,7 @@ def verify_sea(path, f, report, weight, blob, cmap, hm, gs, order, latin_fd):
     return res
 
 
-ATTACH_DEPTH = 3   # sea.py と同じ値
+ATTACH_DEPTH = 3   # 与 sea.py 相同的值
 
 
 SEA_RANGES = {
@@ -829,17 +829,17 @@ SEA_RANGES = {
 
 
 def verify_weights(path, report, cmap, hm):
-    """Regular と Bold で、すべての文字と東南アジアの字形の字幅が同じこと（太字に切り替えても列がずれない）"""
+    """Regular 与 Bold 中所有字符和东南亚字形的字宽相同（切换为粗体时列不错位）"""
     other = path.replace('-Bold.otf', '.otf') if path.endswith('-Bold.otf') else path.replace('.otf', '-Bold.otf')
     orep = other.replace('.otf', '.build.json')
     if not os.path.exists(other) or not os.path.exists(orep):
-        return {'pass': False, 'detail': '比べる相手（%s）がない' % os.path.basename(other)}
+        return {'pass': False, 'detail': '没有可比较的另一字重（%s）' % os.path.basename(other)}
     of = TTFont(other, lazy=True)
     ocm = of.getBestCmap()
     ohm = of['hmtx'].metrics
     bad = []
     if set(ocm) != set(cmap):
-        bad.append('文字の集合が違う（%d 字）' % len(set(ocm) ^ set(cmap)))
+        bad.append('字符集合不同（%d 字）' % len(set(ocm) ^ set(cmap)))
     n = 0
     for u in set(ocm) & set(cmap):
         n += 1
@@ -850,18 +850,18 @@ def verify_weights(path, report, cmap, hm):
     for key, v_ in report.get('sea', {}).items():
         om = osea.get(key, {}).get('map', {})
         if set(om) != set(v_['map']):
-            bad.append('%s：字形の集合が違う' % key)
+            bad.append('%s：字形集合不同' % key)
         for g, t in v_['map'].items():
             if g in om:
                 ng += 1
                 if hm[t[0]][0] != ohm[om[g][0]][0]:
                     bad.append('%s %s %d≠%d' % (key, g, hm[t[0]][0], ohm[om[g][0]][0]))
-    return {'pass': not bad, 'detail': '相手 %s、文字 %d、東南アジアの字形 %d、不一致 %d %s' % (
+    return {'pass': not bad, 'detail': '另一字重 %s，字符 %d，东南亚字形 %d，不一致 %d %s' % (
         os.path.basename(other), n, ng, len(bad), bad[:10])}
 
 
 def verify_cp(f, report, blob, bblob, cmap, hm, gs, bgs, order, border, bhm):
-    """中国語の約物（仕様書 4.5・8 節）"""
+    """中文标点"""
     bad = []
     path = blob_path(f)
     bpath = blob_path_base(f)
@@ -870,18 +870,18 @@ def verify_cp(f, report, blob, bblob, cmap, hm, gs, bgs, order, border, bhm):
     def names(text, feats=None, lang=None, direction=None, p=None):
         return shape_full(p or path, text, feats, lang, direction)
 
-    # 既定・言語の指定：すべて 500
+    # 默认及语言标签：全部为 500
     for lang in (None, 'zh-Hans', 'zh-Hant', 'zh-TW', 'zh-HK', 'ja', 'en'):
         for ch in cps:
             r = names(ch, None, lang)
             if len(r) != 1 or r[0][2] != 500:
                 bad.append('%s %s=%s' % (lang, ch, [x[2] for x in r]))
-    # · の点の中心
+    # · 的圆点中心
     b = bounds(gs, cmap[0xB7])
     cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
     if abs(cx - 250) > 2 or abs(cy - 380) > 2:
-        bad.append('· の中心 (%d, %d)' % (cx, cy))
-    # —— は 500 の字形2つで、インクが切れない
+        bad.append('· 的中心 (%d, %d)' % (cx, cy))
+    # —— 是两个 500 的字形，墨迹不断开
     for txt in ('——', '———', '————'):
         r = names(txt)
         x = 0
@@ -891,12 +891,12 @@ def verify_cp(f, report, blob, bblob, cmap, hm, gs, bgs, order, border, bhm):
             segs.append((x + bb[0], x + bb[2], bb[1], bb[3]))
             x += xa
         if any(xa != 500 for _, _, xa, _, _, _ in r) or len(r) != len(txt):
-            bad.append('%s の字幅 %s' % (txt, [x_[2] for x_ in r]))
+            bad.append('%s 的字宽 %s' % (txt, [x_[2] for x_ in r]))
         for s1, s2 in zip(segs, segs[1:]):
             if s2[0] > s1[1] + 0.5 or (s1[2], s1[3]) != (s2[2], s2[3]):
-                bad.append('%s の切れ目 %s' % (txt, segs))
+                bad.append('%s 的断点 %s' % (txt, segs))
                 break
-    # cv96〜cv98：土台の全角の字形
+    # cv96–cv98：基础字体的全角字形
     bdefault = {}
     for ch in cps[:6]:
         bg = border[shape_full(bpath, ch, None, 'zh-Hans')[0][0]]
@@ -912,18 +912,18 @@ def verify_cp(f, report, blob, bblob, cmap, hm, gs, bgs, order, border, bhm):
         r = names(txt, {'cv98': True})
         if len(r) != 1 or r[0][2] != w:
             bad.append('cv98 %s=%s' % (txt, [x[2] for x in r]))
-    # 縦書き：土台と同じ字形（土台の縦書き用の字形。— は土台の字形で、—— ——— は1つにまとめた字形）
+    # 竖排：与基础字体字形相同（基础字体的竖排字形。— 为基础字体字形，—— ——— 为合并后的字形）
     for txt in ('“', '”', '‘', '’', '—', '…', '——', '———', '“——”'):
         a_ = names(txt, None, 'zh-Hans', 'ttb')
         b_ = shape_full(bpath, txt, None, 'zh-Hans', 'ttb')
         if len(a_) != len(b_):
-            bad.append('縦書き %s（字形の数 %d≠%d）' % (txt, len(a_), len(b_)))
+            bad.append('竖排 %s（字形数 %d≠%d）' % (txt, len(a_), len(b_)))
             continue
         for x, y in zip(a_, b_):
             ga, gb_ = order[x[0]], border[y[0]]
             dx = (hm[ga][0] - bhm[gb_][0]) / 2
             if not (same_outline(gs, ga, bgs, gb_, 0) or same_outline(gs, ga, bgs, gb_, round(dx))) or x[3] != y[3]:
-                bad.append('縦書き %s' % txt)
+                bad.append('竖排 %s' % txt)
                 break
     return {'pass': not bad, 'detail': '不合格 %s' % bad[:12]}
 
