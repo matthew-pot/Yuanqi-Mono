@@ -1,4 +1,4 @@
-"""GSUB の lookup を辿るための補助関数"""
+"""用于遍历 GSUB lookup 的辅助函数"""
 
 def real(st):
     return st.ExtSubTable if hasattr(st, 'ExtSubTable') else st
@@ -15,7 +15,7 @@ def chain_records(st):
     return recs
 
 def lookup_outputs(L, li, _seen=None):
-    """lookup li が出力しうるグリフの集合（入れ子の lookup を含む）"""
+    """lookup li 可能输出的字形集合（包括嵌套的 lookup）"""
     _seen = _seen if _seen is not None else set()
     if li in _seen:
         return set()
@@ -42,8 +42,8 @@ def lookup_outputs(L, li, _seen=None):
 
 
 def sort_coverages(font):
-    """最終の glyph 順で Coverage を並べ直し、対応する配列も同じ順に並べ替える。
-    並べ直せない形式で順序が崩れていたら例外にする。戻り値は並べ直した数"""
+    """按最终的字形顺序重排 Coverage，并把对应的数组按同样的顺序重排。
+    若无法重排的格式中顺序错乱则抛出异常。返回值为重排的数量"""
     gid = font.getReverseGlyphMap()
     n = [0]
 
@@ -80,7 +80,7 @@ def sort_coverages(font):
                 name = type(st).__name__
                 fmt = getattr(st, 'Format', None)
                 if name in ('SingleSubst', 'MultipleSubst', 'AlternateSubst', 'LigatureSubst'):
-                    continue   # fontTools が書き出し時に並べる
+                    continue   # fontTools 写出时会排序
                 if name in ('ChainContextSubst', 'ChainContextPos', 'ContextSubst', 'ContextPos'):
                     chain = name.startswith('Chain')
                     kind = 'Subst' if 'Subst' in name else 'Pos'
@@ -103,7 +103,7 @@ def sort_coverages(font):
                             sort_plain(c)
                     continue
                 if tag == 'GPOS':
-                    # 位置合わせの表：Coverage と対になる配列を一緒に並べ直す
+                    # 定位表：把与 Coverage 成对的数组一起重排
                     if name == 'SinglePos':
                         if fmt == 1:
                             sort_plain(st.Coverage)
@@ -155,7 +155,7 @@ INPUT_LIST_ATTRS = ('Input', 'Backtrack', 'LookAhead', 'Component')
 
 
 def collect_input_glyphs(font, tags=('GSUB', 'GPOS', 'GDEF')):
-    """lookup の入力側・分類表に現れるグリフ名を集める（出力側は含めない）"""
+    """收集 lookup 输入端和分类表中出现的字形名（不含输出端）"""
     from fontTools.ttLib.tables import otTables as ot
     out = set()
     seen = set()
