@@ -123,7 +123,7 @@ Texture Healing ของ Monaspace (เลือกรูปอักษรใ�
 - **ใช้เครื่องหมายวรรคตอนเต็มความกว้างสำหรับข้อความภาษาจีน** เปิด cv96–cv98 ในที่ที่ตั้งค่าฟีเจอร์ OpenType ได้
   - CSS: `font-feature-settings: "cv96", "cv97", "cv98";`
   - VS Code: `"editor.fontLigatures": "'cv96', 'cv97', 'cv98'"`
-  - kitty: `font_features YuanqiMono +cv96 +cv97 +cv98`
+  - kitty: `font_features YuanqiMono +cv96 +cv97 +cv98` (Regular), `font_features YuanqiMono-Bold +cv96 +cv97 +cv98` (Bold)
   - WezTerm: `harfbuzz_features = { 'cv96', 'cv97', 'cv98' }`
 - **ใช้ฟอนต์สำรองสำหรับไอคอน Nerd Fonts** ฟอนต์นี้ไม่มีไอคอน Nerd Fonts ให้ตั้ง Symbols Nerd Font Mono หรือฟอนต์ที่คล้ายกันเป็นฟอนต์สำรอง เช่น ใน VS Code: `"editor.fontFamily": "'Yuanqi Mono', 'Symbols Nerd Font Mono'"`
 

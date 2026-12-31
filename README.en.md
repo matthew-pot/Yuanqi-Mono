@@ -123,7 +123,7 @@ Download a zip file from [Releases](https://github.com/matthew-pot/Yuanqi-Mono/r
 - **Full-width punctuation for Chinese prose.** Turn on cv96–cv98 where OpenType features can be set:
   - CSS: `font-feature-settings: "cv96", "cv97", "cv98";`
   - VS Code: `"editor.fontLigatures": "'cv96', 'cv97', 'cv98'"`
-  - kitty: `font_features YuanqiMono +cv96 +cv97 +cv98`
+  - kitty: `font_features YuanqiMono +cv96 +cv97 +cv98` (Regular), `font_features YuanqiMono-Bold +cv96 +cv97 +cv98` (Bold)
   - WezTerm: `harfbuzz_features = { 'cv96', 'cv97', 'cv98' }`
 - **Use a fallback font for Nerd Fonts icons.** These fonts do not include Nerd Fonts icons. Set Symbols Nerd Font Mono or similar as a fallback, for example in VS Code: `"editor.fontFamily": "'Yuanqi Mono', 'Symbols Nerd Font Mono'"`.
 

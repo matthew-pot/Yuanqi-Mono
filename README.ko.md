@@ -123,7 +123,7 @@ Monaspace의 Texture Healing(옆 글자의 폭에 따라 자형을 다시 고르
 - **중국어 문장에는 전각 문장 부호를 씁니다.** OpenType 기능을 지정할 수 있는 환경에서 cv96–cv98을 켭니다.
   - CSS: `font-feature-settings: "cv96", "cv97", "cv98";`
   - VS Code: `"editor.fontLigatures": "'cv96', 'cv97', 'cv98'"`
-  - kitty: `font_features YuanqiMono +cv96 +cv97 +cv98`
+  - kitty: `font_features YuanqiMono +cv96 +cv97 +cv98` (Regular), `font_features YuanqiMono-Bold +cv96 +cv97 +cv98` (Bold)
   - WezTerm: `harfbuzz_features = { 'cv96', 'cv97', 'cv98' }`
 - **Nerd Fonts 아이콘은 대체 글꼴로 보충합니다.** 이 글꼴에는 Nerd Fonts 아이콘이 없습니다. Symbols Nerd Font Mono 등을 대체 글꼴로 지정하세요. 예를 들어 VS Code에서는 `"editor.fontFamily": "'Yuanqi Mono', 'Symbols Nerd Font Mono'"`입니다.
 

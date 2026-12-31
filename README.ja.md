@@ -123,7 +123,7 @@ Monaspace の Texture Healing（隣の字の幅に応じて字形を選び直す
 - **中国語の文章では全角の約物を使います。** OpenType の機能を指定できる環境で cv96–cv98 を有効にします。
   - CSS：`font-feature-settings: "cv96", "cv97", "cv98";`
   - VS Code：`"editor.fontLigatures": "'cv96', 'cv97', 'cv98'"`
-  - kitty：`font_features YuanqiMono +cv96 +cv97 +cv98`
+  - kitty：`font_features YuanqiMono +cv96 +cv97 +cv98` (Regular), `font_features YuanqiMono-Bold +cv96 +cv97 +cv98` (Bold)
   - WezTerm：`harfbuzz_features = { 'cv96', 'cv97', 'cv98' }`
 - **Nerd Fonts のアイコンは代替フォントで補います。** このフォントには Nerd Fonts のアイコンが入っていません。Symbols Nerd Font Mono などを代替フォントに指定してください。例えば VS Code では `"editor.fontFamily": "'Yuanqi Mono', 'Symbols Nerd Font Mono'"` とします。
 

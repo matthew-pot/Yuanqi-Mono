@@ -123,7 +123,7 @@ Tải tệp zip từ [Releases](https://github.com/matthew-pot/Yuanqi-Mono/relea
 - **Dùng dấu câu toàn khổ cho văn xuôi tiếng Trung.** Bật cv96–cv98 ở nơi có thể đặt tính năng OpenType:
   - CSS: `font-feature-settings: "cv96", "cv97", "cv98";`
   - VS Code: `"editor.fontLigatures": "'cv96', 'cv97', 'cv98'"`
-  - kitty: `font_features YuanqiMono +cv96 +cv97 +cv98`
+  - kitty: `font_features YuanqiMono +cv96 +cv97 +cv98` (Regular), `font_features YuanqiMono-Bold +cv96 +cv97 +cv98` (Bold)
   - WezTerm: `harfbuzz_features = { 'cv96', 'cv97', 'cv98' }`
 - **Dùng phông dự phòng cho biểu tượng Nerd Fonts.** Phông này không có biểu tượng Nerd Fonts. Hãy đặt Symbols Nerd Font Mono hoặc phông tương tự làm phông dự phòng, ví dụ trong VS Code: `"editor.fontFamily": "'Yuanqi Mono', 'Symbols Nerd Font Mono'"`.
 

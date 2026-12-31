@@ -123,7 +123,7 @@ Texture Healing ຂອງ Monaspace (ເລືອກຮູບອັກສອນ�
 - **ໃຊ້ເຄື່ອງໝາຍວັກຕອນເຕັມຄວາມກວ້າງສຳລັບຂໍ້ຄວາມພາສາຈີນ.** ເປີດ cv96–cv98 ໃນບ່ອນທີ່ຕັ້ງຄ່າຟີເຈີ OpenType ໄດ້:
   - CSS: `font-feature-settings: "cv96", "cv97", "cv98";`
   - VS Code: `"editor.fontLigatures": "'cv96', 'cv97', 'cv98'"`
-  - kitty: `font_features YuanqiMono +cv96 +cv97 +cv98`
+  - kitty: `font_features YuanqiMono +cv96 +cv97 +cv98` (Regular), `font_features YuanqiMono-Bold +cv96 +cv97 +cv98` (Bold)
   - WezTerm: `harfbuzz_features = { 'cv96', 'cv97', 'cv98' }`
 - **ໃຊ້ຟອນສຳຮອງສຳລັບໄອຄອນ Nerd Fonts.** ຟອນນີ້ບໍ່ມີໄອຄອນ Nerd Fonts. ໃຫ້ຕັ້ງ Symbols Nerd Font Mono ຫຼື ຟອນທີ່ຄ້າຍກັນເປັນຟອນສຳຮອງ, ເຊັ່ນ ໃນ VS Code: `"editor.fontFamily": "'Yuanqi Mono', 'Symbols Nerd Font Mono'"`.
 

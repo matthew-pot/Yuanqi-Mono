@@ -123,7 +123,7 @@ Monaspace 的 Texture Healing（根据相邻字母的宽度重新选择字形）
 - **在中文文章中使用全角标点。** 在支持 OpenType 功能的环境中启用 cv96–cv98：
   - CSS：`font-feature-settings: "cv96", "cv97", "cv98";`
   - VS Code：`"editor.fontLigatures": "'cv96', 'cv97', 'cv98'"`
-  - kitty：`font_features YuanqiMono +cv96 +cv97 +cv98`
+  - kitty：`font_features YuanqiMono +cv96 +cv97 +cv98` (Regular), `font_features YuanqiMono-Bold +cv96 +cv97 +cv98` (Bold)
   - WezTerm：`harfbuzz_features = { 'cv96', 'cv97', 'cv98' }`
 - **用后备字体补充 Nerd Fonts 图标。** 本字体不包含 Nerd Fonts 图标。请将 Symbols Nerd Font Mono 等设为后备字体，例如 VS Code：`"editor.fontFamily": "'Yuanqi Mono', 'Symbols Nerd Font Mono'"`。
 
